@@ -83,7 +83,7 @@ export function buildWelcome(done: readonly SetupStepId[]): SetupResponse {
   const primary = current === null
     ? { label: "Finish setup", target: { kind: "finish" } as const }
     : doneCount === 0
-      ? { label: "Start with the start month", target: STEPS.startMonth.target }
+      ? { label: "Enter starting month", target: STEPS.startMonth.target }
       : { label: `Continue: ${STEPS[current].title}`, target: STEPS[current].target };
   // An optional current step is skippable: `Not now` counts it done and Welcome moves to the next step.
   const skippable = required && current !== null ? setupSkippableStepSchema.safeParse(current) : null;
