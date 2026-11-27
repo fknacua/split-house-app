@@ -30,7 +30,7 @@ describe("buildWelcome", () => {
       "A heads-up on bill day and when a payment is overdue",
     ]);
     expect(states([])).toEqual(["current", "disabled", "disabled", "disabled", "disabled", "disabled"]);
-    expect(welcome.primary).toEqual({ label: "Start with the start month", target: { kind: "start-month" } });
+    expect(welcome.primary).toEqual({ label: "Enter starting month", target: { kind: "start-month" } });
     expect(welcome.secondary).toBeNull();
   });
 
