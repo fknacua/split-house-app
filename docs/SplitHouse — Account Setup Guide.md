@@ -132,6 +132,75 @@ Done on Oct 15, 2026: GitHub, Neon, Google Cloud and Expo.
 2. Create. There is nothing to copy from this client. Google matches the app by package name and signing key.
 3. The app's sign-in library needs the **Web** client ID (from step 3) as its `webClientId`. The backend verifies ID tokens against that same Web client ID.
 
+## Phase C (before go-live)
+
+### 8. Cloudflare R2 (backup bucket)
+
+The weekly backup job (implementation plan Phase 16) puts an encrypted database dump here. The dump includes the stored bill files, so the bucket stays private.
+
+1. **Turn on R2.** In the Cloudflare dashboard, go to **Storage & databases**, then **R2**, then **Overview**, and complete the checkout flow to add an R2 subscription. You can't create R2 API tokens until this is done. The free tier covers this app: 10 GB of Standard storage, 1 million writes and 10 million reads a month, and no egress charges, so restores are free. If checkout asks for a card, that's expected. Cloudflare has no hard spending cap, but a weekly dump of a database under 1 GB is far below the free tier.
+2. **Turn on two-factor authentication** for the Cloudflare account (**My Profile**, **Authentication**) if it isn't on already.
+3. **Create the bucket.** In **R2**, click **Create bucket**:
+   - **Name:** `split-house-backups`.
+   - **Location:** leave the jurisdiction as default (not EU or FedRAMP). A jurisdiction bucket only works through its own endpoint. An Asia-Pacific location hint is fine.
+   - **Default storage class:** **Standard**. Infrequent Access isn't covered by the free tier and charges a 30-day minimum.
+4. **Keep it private.** In the bucket's **Settings**, check that **Public access** (the `r2.dev` URL) shows **Disabled**, and don't add a custom domain.
+5. **Object lifecycle rules:** leave them alone. The backup job keeps the last 8 dumps and deletes older ones only after a new upload succeeds. A time-based expiry rule would also delete the last good backups if the job stopped working without anyone noticing. Keep the default rule that clears incomplete multipart uploads after 7 days.
+6. **Create the API token.** In **R2**, go to **Manage API tokens** (on the R2 overview page), then **Create Account API token**. Choose an Account token, not a User token, so it isn't tied to your login:
+   - **Token name:** `split-house-backup-job`.
+   - **Permissions:** **Object Read & Write**. This is the lowest level that can upload. R2 has no write-without-delete option, and the job needs delete to prune old dumps anyway.
+   - **Specify bucket(s):** **Apply to specific buckets only**, then `split-house-backups`.
+   - **TTL:** forever. If you set an expiry, the backups stop when it runs out.
+   - Create it.
+7. **Copy the credentials straight into your password manager.** The secret is shown only once:
+   - **Access Key ID**
+   - **Secret Access Key**
+   - **Endpoint** for S3 clients: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` (your account ID is on the R2 overview page)
+
+   If the page also shows a **Token value**, the backup job doesn't use it.
+8. **Create the backup passphrase.** In your password manager, add a new entry (for example "SplitHouse backup passphrase"), let its generator fill in a random password of 32 or more characters, and save it. Without a password manager, run `openssl rand -base64 32` in the bash terminal and use the string it prints. Keep it somewhere private outside the repo, with a second copy that isn't on this PC (on paper is fine), and never in the project folder or a `.env` file. That's all for now. Later, in step 16.2, you copy it from this entry into GitHub as `BACKUP_PASSPHRASE`, and the backup job uses it to encrypt each dump. GitHub never shows a secret again once it's saved, so this entry is the only copy you can read back. You need it to decrypt a backup when you restore, so don't lose it.
+9. **Stop there.** These values later go into the repo's GitHub Actions secrets as `BACKUP_BUCKET` (`split-house-backups`), `BACKUP_ENDPOINT`, `BACKUP_ACCESS_KEY_ID`, `BACKUP_SECRET_ACCESS_KEY` and `BACKUP_PASSPHRASE` (section 9). Never paste them into a file in the repo.
+
+### 9. Backup job secrets (Neon read-only role and GitHub)
+
+The backup job reads the production database with a role that can only read, so a leaked secret can't change or delete data. Neon's console creates roles with full rights, so this one is made with SQL. Roles belong to a branch, and only the `production` branch needs it.
+
+1. **Find two names in your production direct string** (from section 2, in your password manager). It looks like `postgresql://<OWNER_ROLE>:<password>@<HOST>/<DATABASE>?sslmode=require&channel_binding=require`. Note the owner role (usually `neondb_owner`), the host (no `-pooler` in it) and the database name (usually `neondb`).
+2. **Make the role's password.** In your password manager, add an entry "SplitHouse backup DB role" and generate a 32-character password with **letters and digits only**. Symbols such as `@`, `:`, `/` or `#` break a connection string. Neon needs at least 60 bits of entropy, and 32 letters and digits give far more.
+3. **Create the role.** In the Neon console, open the `split-house` project, pick the **production** branch, open **SQL Editor** and choose the database from step 1. Paste this, replacing `<password>` with step 2's password (keep the quotes), and `neondb` and `neondb_owner` if yours differ, then run it:
+
+   ```sql
+   CREATE ROLE split_house_backup WITH LOGIN PASSWORD '<password>';
+   GRANT CONNECT ON DATABASE neondb TO split_house_backup;
+   GRANT USAGE ON SCHEMA public TO split_house_backup;
+   GRANT SELECT ON ALL TABLES IN SCHEMA public TO split_house_backup;
+   ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public GRANT SELECT ON TABLES TO split_house_backup;
+   ```
+
+   A name with a hyphen in it (for example a database `split-house` or an owner `split-house_owner`) must be written in double quotes, such as `"split-house"`, or the SQL fails. The last line covers tables that later migrations add. The schema has no sequences, so none need a grant. Afterwards, clear the editor so the password doesn't stay in the query history. If Neon keeps a history list, delete that query from it.
+4. **Check it.** In the same SQL Editor, run:
+
+   ```sql
+   SELECT has_table_privilege('split_house_backup', 'public.charge', 'SELECT') AS can_read,
+          has_table_privilege('split_house_backup', 'public.charge', 'INSERT') AS can_write;
+   ```
+
+   You should see `can_read` true and `can_write` false.
+5. **Build its connection string** by hand, in the same password manager entry: `postgresql://split_house_backup:<password>@<HOST>/<DATABASE>?sslmode=require&channel_binding=require`, with the host and database from step 1. Use the direct host, not the pooled one.
+6. **Add the GitHub secrets.** On github.com, open the repo, then **Settings**, **Secrets and variables**, **Actions**, **New repository secret**, once for each:
+
+   | Secret | Value |
+   | --- | --- |
+   | `NEON_DIRECT_URL` | The connection string from step 5 |
+   | `BACKUP_PASSPHRASE` | The passphrase from section 8, step 8 |
+   | `BACKUP_BUCKET` | `split-house-backups` |
+   | `BACKUP_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` from section 8, step 7 |
+   | `BACKUP_ACCESS_KEY_ID` | The R2 Access Key ID |
+   | `BACKUP_SECRET_ACCESS_KEY` | The R2 Secret Access Key |
+
+   Paste each value with no spaces or line breaks before or after it. GitHub never shows a secret again, so the password manager stays the copy you can read.
+7. **If the production database is ever rebuilt** (a new production branch or a reset that drops the tables), run step 3 again there and update `NEON_DIRECT_URL` if the host or password changed. Otherwise the backup job fails with "permission denied".
+
 ## Environment variables
 
 | Variable | Value | Where it goes |
@@ -161,5 +230,5 @@ In the app there are no secrets. The Web client ID is public and goes in the app
 
 ## Still to do later
 
-- **Backups:** set up a scheduled `pg_dump` and choose where to store it.
+- **Backups:** storage decided (Cloudflare R2, section 8), secrets in section 9. The scheduled `pg_dump` job is Phase 16 of the implementation plan.
 - **Phone install:** keep the APK link somewhere easy to reach for a new phone.
