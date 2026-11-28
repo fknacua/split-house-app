@@ -65,6 +65,7 @@ function SessionStack() {
         <Stack.Screen name="welcome" />
         <Stack.Screen name="setup/start-month" />
         <Stack.Screen name="setup/people" />
+        <Stack.Screen name="setup/recurring" />
         <Stack.Screen name="setup/messages" />
         <Stack.Screen name="setup/reminders" />
       </Stack.Protected>

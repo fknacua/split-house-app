@@ -180,11 +180,11 @@ export const householdRecurringSchema = z.object({
     addTitle: z.string(),
     /** `Edit recurring charge`. */
     editTitle: z.string(),
-    /** The sheet's subtitle, e.g. `From December 2026`. */
-    datedTitle: z.string(),
+    /** The sheet's subtitle, e.g. `From December 2026`; null in First run, where every save goes into the first version. */
+    datedTitle: z.string().nullable(),
     /** Who a charge can be for: the primary tenant, then the tenants. Never the owner. */
     people: z.array(z.object({ personId: z.string(), name: z.string() })),
-    /** The months End month can pick, as `YYYY-MM` keys, from next month on. */
+    /** The months End month can pick, as `YYYY-MM` keys, from next month on (in First run, from the start month). */
     endMonths: z.array(monthKey),
     /** The charges still running next month. */
     charges: z.array(householdRecurringChargeSchema),

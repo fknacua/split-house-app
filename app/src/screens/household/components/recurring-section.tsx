@@ -7,14 +7,17 @@ import type { HouseholdRecurringCharge, HouseholdTarget } from '@splithouse/shar
 import type { RecurringSectionProps } from '../types';
 import { HouseholdCard } from './household-card';
 import { RecurringSheet } from './recurring-sheet';
+import { RecurringEmptyCard } from './recurring-empty-card';
 import { RemoveRecurringDialog } from './remove-recurring-dialog';
 import { TabHeading } from './tab-heading';
 
 /**
  * The Recurring tab, not drawn: the heading with Add charge, then the charges running in the month shown, on the same
  * card as People. The sheet only exists while open, and always edits the latest saved values, whichever month is shown.
+ * In First run (`firstRun`), the heading and empty state follow its People page: the empty card, then `Add more`.
  */
-export function RecurringSection({ recurring }: RecurringSectionProps) {
+export function RecurringSection({ recurring, firstRun }: RecurringSectionProps) {
+  const headingAction = firstRun ? firstRun.addMore : recurring.add;
   const sheetRef = useRef<AppSheetRef>(null);
   // Null while closed, so each opening mounts a new sheet that starts from the values it is given.
   const [opening, setOpening] = useState<{ charge: HouseholdRecurringCharge | null } | null>(null);
@@ -38,11 +41,12 @@ export function RecurringSection({ recurring }: RecurringSectionProps) {
       <TabHeading
         title={recurring.title}
         note={recurring.pendingNote}
-        actionLabel={recurring.add.label}
+        actionLabel={headingAction?.label ?? null}
         actionIcon={Plus}
-        onAction={() => openTarget(recurring.add.target)}
+        onAction={() => (headingAction ? openTarget(headingAction.target) : undefined)}
       />
-      {recurring.rows.length === 0 ? (
+      {firstRun?.empty ? <RecurringEmptyCard text={firstRun.empty.text} add={firstRun.empty.add} onOpen={openTarget} /> : null}
+      {!firstRun && recurring.rows.length === 0 ? (
         <Text className="px-1 font-manrope-medium text-body text-on-surface-variant">{recurring.emptyText}</Text>
       ) : null}
       {recurring.rows.map((row) => (

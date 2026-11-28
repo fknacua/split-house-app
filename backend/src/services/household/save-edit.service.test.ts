@@ -1057,4 +1057,49 @@ describe("First run (no month open)", () => {
       expect(state.people).toHaveLength(3);
     });
   });
+
+  describe("recurring charges (16.5.1)", () => {
+    const REQUIRED = ["startMonth", "rentAndRooms", "people", "householdSplits"];
+    const household = (doneSteps = REQUIRED, startMonth = "2026-12") =>
+      fakeDb([version(startMonth, NOV_2026_CONFIG)], [], { opened: null, people: PEOPLE, setup: { startMonth, doneSteps } });
+    const parking = { kind: "recurring", chargeId: null, label: "Parking", amountCents: 1000, personId: PERSON_IDS.jordan, endMonth: null } as const;
+
+    it("answers 409 splits_first to a recurring edit before Household splits is done", async () => {
+      const refused = { status: 409, code: "splits_first", message: "Save Household splits first." };
+      const early = () => household(["startMonth", "rentAndRooms", "people"]).db;
+      const remove = { kind: "removeRecurring", chargeId: "recurring-starhub" } as const;
+      await expect(previewHouseholdEdit(early(), parking)).rejects.toMatchObject(refused);
+      await expect(saveHouseholdEdit(early(), parking)).rejects.toMatchObject(refused);
+      await expect(previewHouseholdEdit(early(), remove)).rejects.toMatchObject(refused);
+      await expect(saveHouseholdEdit(early(), remove)).rejects.toMatchObject(refused);
+    });
+
+    it("adds a charge to the first version, starting the start month, without marking the step", async () => {
+      const { db, state } = household();
+      expect(await saveHouseholdEdit(db, parking)).toEqual({ savedFromMonth: "2026-12" });
+      expect(state.versions).toHaveLength(1);
+      expect(state.versions[0].startsFromMonth).toBe("2026-12");
+      expect(configOf(state.versions[0]).recurring.map((r) => r.label)).toEqual(["Starhub", "Parking"]);
+      expect(state.setup.doneSteps).toEqual(REQUIRED);
+    });
+
+    it("shows an edit's summary with no title", async () => {
+      const preview = await previewHouseholdEdit(household().db, {
+        ...parking,
+        chargeId: "recurring-starhub",
+        label: "Starhub",
+        personId: PERSON_IDS.priya,
+        amountCents: 3000,
+      });
+      expect(preview.canSave).toBe(true);
+      expect(preview.groups).toEqual([{ title: null, rows: [{ label: "Amount", from: "$27.50", to: "$30.00" }] }]);
+    });
+
+    it("removes a charge from the first version", async () => {
+      const { db, state } = household([...REQUIRED, "recurring"]);
+      await saveHouseholdEdit(db, { kind: "removeRecurring", chargeId: "recurring-starhub" });
+      expect(state.versions).toHaveLength(1);
+      expect(configOf(state.versions[0]).recurring).toEqual([]);
+    });
+  });
 });

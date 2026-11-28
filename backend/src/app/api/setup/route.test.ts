@@ -39,6 +39,8 @@ const OWNER_ONLY: HouseholdConfig = {
 };
 
 const REQUIRED = ["startMonth", "rentAndRooms", "people", "householdSplits"];
+/** The steps done once Recurring charges is done or skipped: Custom messages is next. */
+const RECURRING_DONE = [...REQUIRED, "recurring"];
 
 interface State {
   months: { month: string; householdVersionId: string }[];
@@ -123,14 +125,22 @@ describe("GET /api/setup", () => {
     expect(response.status).toBe(200);
     const body = setupResponseSchema.parse(await response.json());
     expect(body.heading).toBe("Set up your household");
-    expect(body.rows.map((r) => r.state)).toEqual(["current", "disabled", "disabled", "disabled", "disabled", "disabled"]);
+    expect(body.rows.map((r) => r.state)).toEqual([
+      "current",
+      "disabled",
+      "disabled",
+      "disabled",
+      "disabled",
+      "disabled",
+      "disabled",
+    ]);
   });
 
   it("follows the recorded steps", async () => {
     useDb({ setup: { startMonth: "2026-11", doneSteps: REQUIRED } });
     const body = setupResponseSchema.parse(await (await GET(get(""), undefined)).json());
     expect(body.heading).toBe("Your household is set up");
-    expect(body.secondary).toEqual({ label: "Not now", target: { kind: "skip-step", step: "messages" } });
+    expect(body.secondary).toEqual({ label: "Not now", target: { kind: "skip-step", step: "recurring" } });
   });
 
   it("answers 409 setup_done once a month is open", async () => {
@@ -227,15 +237,42 @@ describe("POST /api/setup/steps/:id", () => {
     await expectError(await MARK(post("/steps/people"), step("people")), 409, "rooms_first");
   });
 
-  it("marks Custom messages done once the required steps are and someone has a custom template", async () => {
+  it("marks Recurring charges done from its Done once the required steps are and a charge runs in the start month", async () => {
+    useDb({ setup: { startMonth: "2026-11", doneSteps: REQUIRED } });
+    const body = setupSaveResponseSchema.parse(await (await MARK(post("/steps/recurring"), step("recurring"))).json());
+    expect(body.doneSteps).toEqual(RECURRING_DONE);
+  });
+
+  it("answers 409 no_recurring for Recurring charges while none runs in the start month", async () => {
+    useDb({ config: { ...NOV_2026_CONFIG, recurring: [] }, setup: { startMonth: "2026-11", doneSteps: REQUIRED } });
+    await expectError(await MARK(post("/steps/recurring"), step("recurring")), 409, "no_recurring");
+  });
+
+  it("answers 409 no_recurring when the only charge ends before the start month", async () => {
+    const ended = { ...NOV_2026_CONFIG, recurring: NOV_2026_CONFIG.recurring.map((r) => ({ ...r, endMonth: "2026-12" })) };
+    useDb({ config: ended, setup: { startMonth: "2027-01", doneSteps: REQUIRED } });
+    await expectError(await MARK(post("/steps/recurring"), step("recurring")), 409, "no_recurring");
+  });
+
+  it("answers 409 splits_first for Recurring charges before Household splits", async () => {
+    useDb({ setup: { startMonth: null, doneSteps: ["startMonth", "rentAndRooms", "people"] } });
+    await expectError(await MARK(post("/steps/recurring"), step("recurring")), 409, "splits_first");
+  });
+
+  it("marks Custom messages done once Recurring charges is and someone has a custom template", async () => {
     const templates = { ...DEFAULT_MESSAGE_TEMPLATES, overrides: [{ personId: PERSON_IDS.jordan, kind: "MONTHLY" as const, text: "Hi" }] };
-    useDb({ setup: { startMonth: null, doneSteps: REQUIRED }, templates });
+    useDb({ setup: { startMonth: null, doneSteps: RECURRING_DONE }, templates });
     const body = setupSaveResponseSchema.parse(await (await MARK(post("/steps/messages"), step("messages"))).json());
-    expect(body.doneSteps).toEqual([...REQUIRED, "messages"]);
+    expect(body.doneSteps).toEqual([...RECURRING_DONE, "messages"]);
+  });
+
+  it("answers 409 recurring_first for Custom messages before Recurring charges is done or skipped", async () => {
+    useDb({ setup: { startMonth: null, doneSteps: REQUIRED } });
+    await expectError(await MARK(post("/steps/messages"), step("messages")), 409, "recurring_first");
   });
 
   it("answers 409 no_templates for Custom messages while nobody has a custom template", async () => {
-    useDb({ setup: { startMonth: null, doneSteps: REQUIRED } });
+    useDb({ setup: { startMonth: null, doneSteps: RECURRING_DONE } });
     await expectError(await MARK(post("/steps/messages"), step("messages")), 409, "no_templates");
   });
 
@@ -245,13 +282,13 @@ describe("POST /api/setup/steps/:id", () => {
   });
 
   it("marks Reminders done from its Done, once Custom messages is done or skipped", async () => {
-    useDb({ setup: { startMonth: null, doneSteps: [...REQUIRED, "messages"] } });
+    useDb({ setup: { startMonth: null, doneSteps: [...RECURRING_DONE, "messages"] } });
     const body = setupSaveResponseSchema.parse(await (await MARK(post("/steps/reminders"), step("reminders"))).json());
-    expect(body.doneSteps).toEqual([...REQUIRED, "messages", "reminders"]);
+    expect(body.doneSteps).toEqual([...RECURRING_DONE, "messages", "reminders"]);
   });
 
   it("answers 409 messages_first for Reminders before Custom messages is done or skipped", async () => {
-    useDb({ setup: { startMonth: null, doneSteps: REQUIRED } });
+    useDb({ setup: { startMonth: null, doneSteps: RECURRING_DONE } });
     await expectError(await MARK(post("/steps/reminders"), step("reminders")), 409, "messages_first");
   });
 
@@ -267,11 +304,23 @@ describe("POST /api/setup/steps/:id", () => {
 });
 
 describe("POST /api/setup/steps/:id/skip", () => {
-  it("counts Custom messages done with no custom template, so Welcome moves to Reminders", async () => {
+  it("counts Recurring charges done and keeps its saved charges, so Welcome moves to Custom messages", async () => {
     useDb({ setup: { startMonth: "2026-11", doneSteps: REQUIRED } });
+    const response = await SKIP(post("/steps/recurring/skip"), step("recurring"));
+    expect(response.status).toBe(200);
+    expect(setupSaveResponseSchema.parse(await response.json()).doneSteps).toEqual(RECURRING_DONE);
+    const welcome = setupResponseSchema.parse(await (await GET(get(""), undefined)).json());
+    expect(welcome.primary).toEqual({ label: "Continue: Custom messages", target: { kind: "setup-messages" } });
+    expect(welcome.secondary).toEqual({ label: "Not now", target: { kind: "skip-step", step: "messages" } });
+    expect((state.versions[0].config as HouseholdConfig).recurring).toEqual(NOV_2026_CONFIG.recurring);
+    expect(state.months).toEqual([]);
+  });
+
+  it("counts Custom messages done with no custom template, so Welcome moves to Reminders", async () => {
+    useDb({ setup: { startMonth: "2026-11", doneSteps: RECURRING_DONE } });
     const response = await SKIP(post("/steps/messages/skip"), step("messages"));
     expect(response.status).toBe(200);
-    expect(setupSaveResponseSchema.parse(await response.json()).doneSteps).toEqual([...REQUIRED, "messages"]);
+    expect(setupSaveResponseSchema.parse(await response.json()).doneSteps).toEqual([...RECURRING_DONE, "messages"]);
     const welcome = setupResponseSchema.parse(await (await GET(get(""), undefined)).json());
     expect(welcome.primary).toEqual({ label: "Continue: Reminders", target: { kind: "setup-reminders" } });
     expect(welcome.secondary).toEqual({ label: "Not now", target: { kind: "skip-step", step: "reminders" } });
@@ -279,10 +328,14 @@ describe("POST /api/setup/steps/:id/skip", () => {
   });
 
   it("counts Reminders done, so Welcome moves to allDone without finishing", async () => {
-    useDb({ setup: { startMonth: "2026-11", doneSteps: [...REQUIRED, "messages"] } });
+    useDb({ setup: { startMonth: "2026-11", doneSteps: [...RECURRING_DONE, "messages"] } });
     const response = await SKIP(post("/steps/reminders/skip"), step("reminders"));
     expect(response.status).toBe(200);
-    expect(setupSaveResponseSchema.parse(await response.json()).doneSteps).toEqual([...REQUIRED, "messages", "reminders"]);
+    expect(setupSaveResponseSchema.parse(await response.json()).doneSteps).toEqual([
+      ...RECURRING_DONE,
+      "messages",
+      "reminders",
+    ]);
     const welcome = setupResponseSchema.parse(await (await GET(get(""), undefined)).json());
     expect(welcome.primary).toEqual({ label: "Finish setup", target: { kind: "finish" } });
     expect(welcome.secondary).toBeNull();
@@ -291,7 +344,7 @@ describe("POST /api/setup/steps/:id/skip", () => {
 
   it("answers 409 splits_first before Household splits", async () => {
     useDb({ setup: { startMonth: null, doneSteps: ["startMonth", "rentAndRooms", "people"] } });
-    await expectError(await SKIP(post("/steps/messages/skip"), step("messages")), 409, "splits_first");
+    await expectError(await SKIP(post("/steps/recurring/skip"), step("recurring")), 409, "splits_first");
   });
 
   it("answers 400 for a required step", async () => {

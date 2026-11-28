@@ -34,6 +34,12 @@ const STEPS: Record<SetupStepId, { title: string; detail: string; optional: bool
     optional: false,
     target: { kind: "edit-splits" },
   },
+  recurring: {
+    title: "Recurring charges",
+    detail: "Any recurring monthly charges for the people in the household, if any",
+    optional: true,
+    target: { kind: "setup-recurring" },
+  },
   messages: {
     title: "Custom messages",
     detail: "Personalize your messages for each tenant if you wish",
@@ -50,6 +56,8 @@ const STEPS: Record<SetupStepId, { title: string; detail: string; optional: bool
 
 const INTRO_SETUP =
   "Tell the app who lives here and what everyone pays. You only do this once.";
+const INTRO_RECURRING =
+  "Recurring charges, custom messages and reminders are optional. You can change them any time in Household and Settings.";
 const INTRO_OPTIONAL = "Custom messages and reminders are optional. You can change both any time in Settings.";
 const INTRO_REMINDERS = "Reminders are optional. You can change them any time in Settings.";
 const INTRO_ALL_DONE = "Everything is set up. Next, upload your utilities bill if you have one already.";
@@ -59,7 +67,8 @@ const INTRO_ALL_DONE = "Everything is set up. Next, upload your utilities bill i
  * rows are disabled. The heading, intro and footer follow the board's states (`WelcomeNotifications.dc.html`): `empty`
  * (nothing done), `started` and `progress` (some required steps done), `optional` (every required step done) and
  * `messagesDone` (Custom messages done or skipped), whose `Not now` skips the optional step, and `allDone` (Reminders
- * done or skipped too), whose `Finish setup` is the only way to finish First run.
+ * done or skipped too), whose `Finish setup` is the only way to finish First run. Recurring charges (deviation F25) is
+ * the first optional step, with its own intro while it is current; `optional` then reads for Custom messages.
  *
  * @param done - The done steps.
  * @returns Welcome, ready to render.
@@ -97,9 +106,11 @@ export function buildWelcome(done: readonly SetupStepId[]): SetupResponse {
       ? INTRO_ALL_DONE
       : !required
         ? INTRO_SETUP
-        : current === "reminders"
-          ? INTRO_REMINDERS
-          : INTRO_OPTIONAL,
+        : current === "recurring"
+          ? INTRO_RECURRING
+          : current === "reminders"
+            ? INTRO_REMINDERS
+            : INTRO_OPTIONAL,
     progress:
       doneCount === 0
         ? null

@@ -50,6 +50,7 @@ export * from './use-settings';
 export * from './use-setup';
 export * from './use-setup-messages';
 export * from './use-setup-people';
+export * from './use-setup-recurring';
 export * from './use-setup-start-month';
 export * from './use-template-form';
 export * from './use-template-landing';

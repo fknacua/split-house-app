@@ -13,8 +13,9 @@ export interface SetupTargetActions {
 }
 
 /**
- * Opens a Welcome target. Start month, People, Custom messages and Reminders open their pages; Rent & rooms and Household splits
- * open their Household editors, which answer in first-setup mode. Each goes back to Welcome on save or Back.
+ * Opens a Welcome target. Start month, People, Recurring charges, Custom messages and Reminders open their pages; Rent &
+ * rooms and Household splits open their Household editors, which answer in first-setup mode. Each goes back to Welcome
+ * on save or Back.
  *
  * @param actions - What to run for `skip-step` and `finish`.
  * @returns The handler rows and footer buttons call with their target.
@@ -35,6 +36,9 @@ export function useOpenSetupTarget({ onSkip, onFinish }: SetupTargetActions): Op
           return;
         case 'edit-splits':
           router.push('/household/split');
+          return;
+        case 'setup-recurring':
+          router.push('/setup/recurring');
           return;
         case 'setup-messages':
           router.push('/setup/messages');

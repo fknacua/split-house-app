@@ -54,7 +54,7 @@ export const RecurringSheet = forwardRef<AppSheetRef, RecurringSheetProps>(funct
     <AppSheet
       ref={sheetRef}
       title={charge ? sheet.editTitle : sheet.addTitle}
-      subtitle={sheet.datedTitle}
+      subtitle={sheet.datedTitle ?? undefined}
       actionLabel={save.isPending ? 'Saving' : 'Save changes'}
       // The save's refetch changes the loaded values, so the checks only count before it starts.
       disabled={!save.isPending && !(answered && preview.data?.canSave === true)}

@@ -197,12 +197,17 @@ function requireRunningCharge(config: HouseholdConfig, month: string, chargeId: 
   }
 }
 
-/** Plans adding or changing a recurring charge in next month's version. */
+/**
+ * Plans adding or changing a recurring charge in next month's version. In First run, the steps before Recurring
+ * charges must be done first.
+ */
 async function loadRecurringPlan(db: HouseholdEditReadDb, edit: HouseholdRecurringEdit) {
-  const { month, base, people, existing } = await loadContext(db);
+  const { month, firstSetup, doneSteps, base, people, existing } = await loadContext(db);
+  if (firstSetup) requireStepsBefore("recurring", doneSteps);
   if (edit.chargeId !== null) requireRunningCharge(base.config, month, edit.chargeId);
   return {
     month,
+    firstSetup,
     existing,
     plan: planRecurringEdit({
       edit,
@@ -214,9 +219,10 @@ async function loadRecurringPlan(db: HouseholdEditReadDb, edit: HouseholdRecurri
   };
 }
 
-/** Plans stopping a recurring charge in next month's version. */
+/** Plans stopping a recurring charge in next month's version. In First run, as `loadRecurringPlan`. */
 async function loadRemoveRecurringPlan(db: HouseholdEditReadDb, edit: HouseholdRemoveRecurringEdit) {
-  const { month, base, existing } = await loadContext(db);
+  const { month, firstSetup, doneSteps, base, existing } = await loadContext(db);
+  if (firstSetup) requireStepsBefore("recurring", doneSteps);
   requireRunningCharge(base.config, month, edit.chargeId);
   return { month, existing, plan: planRemoveRecurring(base.config, edit.chargeId) };
 }
@@ -345,7 +351,8 @@ async function savePersonEdit(tx: HouseholdEditTx, edit: HouseholdPersonEdit): P
  * @returns The summary groups, whether Save is allowed and the errors per field.
  * @throws {ApiError} 409 `rooms_first` for any edit but Landlord & rooms in First run before Rent & rooms is saved;
  * in First run, 409 `start_month_first` for Landlord & rooms before Start month is saved and `people_first` for a
- * Household split before People is done; 404 `no_version` when no version covers next month; 404 `no_person` for an unknown person or someone not in the
+ * Household split before People is done, and `splits_first` for a recurring charge edit before Household splits is
+ * done; 404 `no_version` when no version covers next month; 404 `no_person` for an unknown person or someone not in the
  * version; 404 `no_charge` for a recurring charge not running next month.
  */
 export async function previewHouseholdEdit(db: HouseholdEditReadDb, edit: HouseholdEdit): Promise<HouseholdEditPreviewResponse> {
@@ -379,8 +386,8 @@ export async function previewHouseholdEdit(db: HouseholdEditReadDb, edit: Househ
     };
   }
   if (edit.kind === "recurring") {
-    const { plan } = await loadRecurringPlan(db, edit);
-    return { groups: plan.groups, canSave: plan.canSave, errors: plan.errors };
+    const { firstSetup, plan } = await loadRecurringPlan(db, edit);
+    return { groups: firstSetupGroups(plan.groups, firstSetup), canSave: plan.canSave, errors: plan.errors };
   }
   if (edit.kind === "removeRecurring") {
     const { plan } = await loadRemoveRecurringPlan(db, edit);

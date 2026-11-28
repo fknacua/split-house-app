@@ -28,10 +28,16 @@ describe("requireStepsBefore", () => {
     ["rentAndRooms", [], "start_month_first", "Choose the start month first."],
     ["people", ["startMonth"], "rooms_first", "Save Rent & rooms first."],
     ["householdSplits", ["startMonth", "rentAndRooms"], "people_first", "Save people first."],
-    ["messages", ["startMonth", "rentAndRooms", "people"], "splits_first", "Save Household splits first."],
+    ["recurring", ["startMonth", "rentAndRooms", "people"], "splits_first", "Save Household splits first."],
+    [
+      "messages",
+      ["startMonth", "rentAndRooms", "people", "householdSplits"],
+      "recurring_first",
+      "Finish or skip Recurring charges first.",
+    ],
     [
       "reminders",
-      ["startMonth", "rentAndRooms", "people", "householdSplits"],
+      ["startMonth", "rentAndRooms", "people", "householdSplits", "recurring"],
       "messages_first",
       "Save or skip Custom messages first.",
     ],
@@ -39,13 +45,19 @@ describe("requireStepsBefore", () => {
     expect(() => requireStepsBefore(step, done)).toThrow(expect.objectContaining({ status: 409, code, message }));
   });
 
-  it("allows Custom messages once the four required steps are done", () => {
-    expect(() => requireStepsBefore("messages", ["startMonth", "rentAndRooms", "people", "householdSplits"])).not.toThrow();
+  it("allows Recurring charges once the four required steps are done", () => {
+    expect(() => requireStepsBefore("recurring", ["startMonth", "rentAndRooms", "people", "householdSplits"])).not.toThrow();
+  });
+
+  it("allows Custom messages once Recurring charges is done or skipped", () => {
+    expect(() =>
+      requireStepsBefore("messages", ["startMonth", "rentAndRooms", "people", "householdSplits", "recurring"]),
+    ).not.toThrow();
   });
 
   it("allows Reminders once Custom messages is done or skipped", () => {
     expect(() =>
-      requireStepsBefore("reminders", ["startMonth", "rentAndRooms", "people", "householdSplits", "messages"]),
+      requireStepsBefore("reminders", ["startMonth", "rentAndRooms", "people", "householdSplits", "recurring", "messages"]),
     ).not.toThrow();
   });
 });
