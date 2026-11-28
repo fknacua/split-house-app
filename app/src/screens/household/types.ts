@@ -106,6 +106,23 @@ export interface SplitSectionProps {
 export interface RecurringSectionProps {
   /** The card's text and the sheet's values. */
   recurring: HouseholdRecurring;
+  /**
+   * First run's heading and empty state, as on its People page: the empty card while there is no charge, and `Add
+   * more` beside the heading once there is. Left out on Household, which uses `recurring.add` and `emptyText`.
+   */
+  firstRun?: {
+    empty: { text: string; add: HouseholdAction } | null;
+    addMore: HouseholdAction | null;
+  };
+}
+
+/** Props for {@link RecurringEmptyCard}. */
+export interface RecurringEmptyCardProps {
+  /** `No recurring charges yet`. */
+  text: string;
+  /** `Add charge`. */
+  add: HouseholdAction;
+  onOpen: (target: HouseholdTarget) => void;
 }
 
 /** Props for {@link RecurringSheet}. */

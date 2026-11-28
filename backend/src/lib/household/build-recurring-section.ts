@@ -26,6 +26,11 @@ export interface RecurringSectionInput {
   names: Map<string, string>;
   /** Everyone's colors, by person id. */
   colors: Map<string, PersonColor>;
+  /**
+   * True in First run: `month` is the start month, which edits start from, and both configs are the first version's.
+   * There is then no pending note and no dated subtitle, and removing a charge deletes it.
+   */
+  firstSetup?: boolean;
 }
 
 /** How far ahead End month reaches: three years of months. */
@@ -33,20 +38,25 @@ const END_MONTH_COUNT = 36;
 
 const FALLBACK_COLOR: PersonColor = "SLATE";
 
+/** The remove dialog's body in First run, where no month has been charged yet. As removing a person then. */
+export const FIRST_SETUP_REMOVE_CHARGE_BODY = "You need to add it again if you wish to include it again.";
+
 /**
  * The Recurring tab for one month and the sheet that edits the latest saved values, display-ready.
  *
- * @param input - The month shown, the active month, the two configs, the names and the colors.
- * @returns The `recurring` part of `GET /api/household`.
+ * @param input - The month shown, the active month, the two configs, the names, the colors and whether First run is on.
+ * @returns The `recurring` part of `GET /api/household`, or of `GET /api/setup/recurring` in First run.
  */
 export function buildRecurringSection(input: RecurringSectionInput): HouseholdRecurring {
-  const { month, activeMonth, config, nextConfig, names, colors } = input;
-  const nextMonth = addMonths(activeMonth, 1);
+  const { month, activeMonth, config, nextConfig, names, colors, firstSetup = false } = input;
+  // The month edits start from: in First run the start month shown, otherwise the one after the active month.
+  const nextMonth = firstSetup ? month : addMonths(activeMonth, 1);
   const nameOf = (personId: string) => names.get(personId) ?? "Someone";
   const nextLabel = formatMonthLabel(nextMonth);
   const charges = runningCharges(nextConfig, nextMonth);
   const isEditable = new Set(charges.map((charge) => charge.id));
-  const isPending = month === activeMonth && !isDeepStrictEqual(config.recurring, nextConfig.recurring);
+  const isPending =
+    !firstSetup && month === activeMonth && !isDeepStrictEqual(config.recurring, nextConfig.recurring);
   const payers = [
     ...nextConfig.people.filter((p) => p.role === "PRIMARY"),
     ...nextConfig.people.filter((p) => p.role === "TENANT"),
@@ -77,7 +87,7 @@ export function buildRecurringSection(input: RecurringSectionInput): HouseholdRe
     sheet: {
       addTitle: "Add recurring charge",
       editTitle: "Edit recurring charge",
-      datedTitle: `From ${nextLabel}`,
+      datedTitle: firstSetup ? null : `From ${nextLabel}`,
       people: payers.map((p) => ({ personId: p.personId, name: nameOf(p.personId) })),
       endMonths: Array.from({ length: END_MONTH_COUNT }, (_, i) => addMonths(nextMonth, i)),
       charges: charges.map((charge) => ({
@@ -88,7 +98,9 @@ export function buildRecurringSection(input: RecurringSectionInput): HouseholdRe
         endMonth: charge.endMonth ?? null,
         removeDialog: {
           title: `Remove ${charge.label}?`,
-          body: `${charge.label} stops from ${nextLabel}. Past months stay as they are.`,
+          body: firstSetup
+            ? FIRST_SETUP_REMOVE_CHARGE_BODY
+            : `${charge.label} stops from ${nextLabel}. Past months stay as they are.`,
         },
       })),
     },

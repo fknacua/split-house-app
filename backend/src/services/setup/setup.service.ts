@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api";
 import { currentMonth } from "@/lib/month";
 import { openMonthIfNeeded, type MonthOpenDb } from "@/lib/month-open";
 import { now } from "@/lib/now";
+import { runningCharges } from "@/lib/household/plan-recurring-edit";
 import { hasCustomTemplate } from "@/lib/setup/build-messages";
 import { buildWelcome } from "@/lib/setup/build-welcome";
 import { buildStartMonthPage, effectiveStartMonth } from "@/lib/setup/start-month";
@@ -111,24 +112,30 @@ export async function saveSetupStartMonth(db: SetupSaveDb, { month }: SetupStart
 }
 
 /**
- * Marks People, Custom messages or Reminders done, from their pages' Save (Reminders' `Done`). The steps before it must
- * be done, People needs someone besides the owner, and Custom messages a custom template (the page's Save is disabled
- * until then). Reminders has no check of its own: the permission it waits for lives on the phone.
+ * Marks People, Recurring charges, Custom messages or Reminders done, from their pages' Save (Recurring charges' and
+ * Reminders' `Done`). The steps before it must be done, People needs someone besides the owner, Recurring charges a
+ * charge running in the start month, and Custom messages a custom template (the page's button is disabled until
+ * then). Reminders has no check of its own: the permission it waits for lives on the phone.
  *
  * @param db - The Prisma client, or a fake in tests.
  * @param step - The step.
  * @returns The steps now done.
  * @throws {ApiError} 409 `setup_done` once a month is open; 409 for the first earlier step not done (see
  * `requireStepsBefore`); 409 `no_people` for People while nobody but the owner is in the household; 409
- * `no_templates` for Custom messages while nobody in it has a custom template.
+ * `no_recurring` for Recurring charges while none runs in the start month; 409 `no_templates` for Custom messages
+ * while nobody in it has a custom template.
  */
 export async function markSetupStep(db: SetupMarkDb, step: SetupMarkableStep): Promise<SetupSaveResponse> {
-  const { doneSteps } = await readFirstRun(db);
+  const { startMonth, doneSteps } = await readFirstRun(db);
   requireStepsBefore(step, doneSteps);
   const [version] = await db.householdVersion.findMany({ select: { schemaVersion: true, config: true } });
   const config = version ? parseHouseholdConfig(version.schemaVersion, version.config) : null;
   if (step === "people" && !config?.people.some((p) => p.role !== "OWNER")) {
     throw new ApiError(409, "no_people", "Add someone first.");
+  }
+  const month = effectiveStartMonth(startMonth, currentMonth());
+  if (step === "recurring" && !(config && runningCharges(config, month).length > 0)) {
+    throw new ApiError(409, "no_recurring", "Add a recurring charge first.");
   }
   if (step === "messages" && !(config && hasCustomTemplate(config, await readMessageTemplates(db)))) {
     throw new ApiError(409, "no_templates", "Add a custom template first.");

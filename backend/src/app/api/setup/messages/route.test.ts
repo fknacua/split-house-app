@@ -20,7 +20,8 @@ import { prisma } from "@/lib/prisma";
 import { POST as DISCARD } from "./discard/route";
 import { GET } from "./route";
 
-const REQUIRED = ["startMonth", "rentAndRooms", "people", "householdSplits"];
+/** The steps before Custom messages: the required ones and Recurring charges. */
+const BEFORE_MESSAGES = ["startMonth", "rentAndRooms", "people", "householdSplits", "recurring"];
 
 const PEOPLE = [
   { id: PERSON_IDS.alex, name: "Alex", whatsappE164: null, color: "TEAL", isOwner: true },
@@ -44,7 +45,7 @@ let state: { templates: MessageTemplates | null; doneSteps: string[] };
 /** Points the mocked Prisma client at First run with the Nov 2026 household, the given wording and done steps. */
 function useFirstRun({
   templates = null,
-  doneSteps = [...REQUIRED, "messages"],
+  doneSteps = [...BEFORE_MESSAGES, "messages"],
   opened = null,
 }: { templates?: MessageTemplates | null; doneSteps?: string[]; opened?: string | null } = {}) {
   state = { templates, doneSteps };
@@ -114,6 +115,11 @@ describe("GET /api/setup/messages", () => {
     await expectError(await GET(get(), undefined), 409, "splits_first");
   });
 
+  it("answers 409 recurring_first before Recurring charges is done or skipped", async () => {
+    useFirstRun({ doneSteps: ["startMonth", "rentAndRooms", "people", "householdSplits"] });
+    await expectError(await GET(get(), undefined), 409, "recurring_first");
+  });
+
   it("answers 409 setup_done once a month is open", async () => {
     useFirstRun({ opened: "2026-12" });
     await expectError(await GET(get(), undefined), 409, "setup_done");
@@ -127,19 +133,19 @@ describe("GET /api/setup/messages", () => {
 
 describe("POST /api/setup/messages/discard", () => {
   it("removes every custom template and section title, keeps the Defaults and line labels, and skips the step", async () => {
-    useFirstRun({ templates: CUSTOM, doneSteps: REQUIRED });
+    useFirstRun({ templates: CUSTOM, doneSteps: BEFORE_MESSAGES });
     const response = await DISCARD(discard(), undefined);
     expect(response.status).toBe(200);
-    expect(setupSaveResponseSchema.parse(await response.json()).doneSteps).toEqual([...REQUIRED, "messages"]);
+    expect(setupSaveResponseSchema.parse(await response.json()).doneSteps).toEqual([...BEFORE_MESSAGES, "messages"]);
     expect(state.templates).toEqual({ ...CUSTOM, overrides: [], sectionTitles: {} });
     const page = setupMessagesResponseSchema.parse(await (await GET(get(), undefined)).json());
     expect(page.save.enabled).toBe(false);
   });
 
   it("is harmless with no custom template, and still skips the step", async () => {
-    useFirstRun({ doneSteps: REQUIRED });
+    useFirstRun({ doneSteps: BEFORE_MESSAGES });
     const body = setupSaveResponseSchema.parse(await (await DISCARD(discard(), undefined)).json());
-    expect(body.doneSteps).toEqual([...REQUIRED, "messages"]);
+    expect(body.doneSteps).toEqual([...BEFORE_MESSAGES, "messages"]);
     expect(state.templates).toMatchObject({ overrides: [], sectionTitles: {} });
   });
 

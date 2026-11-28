@@ -1,10 +1,21 @@
 import { z } from 'zod';
 import { monthKey } from '../schemas/primitives';
-import { householdActionSchema, householdPersonSchema } from './household';
+import { householdActionSchema, householdPersonSchema, householdRecurringSchema } from './household';
 import { settingsMessageRowSchema } from './settings';
 
-/** First run's steps, in the order of `WelcomeNotifications.dc.html`. Custom messages and Reminders are optional. */
-export const SETUP_STEP_IDS = ['startMonth', 'rentAndRooms', 'people', 'householdSplits', 'messages', 'reminders'] as const;
+/**
+ * First run's steps, in the order of `WelcomeNotifications.dc.html`, with Recurring charges after Household splits
+ * (deviation F25). Recurring charges, Custom messages and Reminders are optional.
+ */
+export const SETUP_STEP_IDS = [
+  'startMonth',
+  'rentAndRooms',
+  'people',
+  'householdSplits',
+  'recurring',
+  'messages',
+  'reminders',
+] as const;
 
 /** One of {@link SETUP_STEP_IDS}. */
 export type SetupStepId = (typeof SETUP_STEP_IDS)[number];
@@ -12,8 +23,9 @@ export type SetupStepId = (typeof SETUP_STEP_IDS)[number];
 /**
  * The steps `POST /api/setup/steps/:id` marks. The others are marked by their own saves. Reminders is marked by its
  * page's `Done` once the phone allows notifications; the server can't see the permission, so it doesn't check it.
+ * Recurring charges is marked by its page's `Done` once the household has a recurring charge.
  */
-export const setupMarkableStepSchema = z.enum(['people', 'messages', 'reminders']);
+export const setupMarkableStepSchema = z.enum(['people', 'recurring', 'messages', 'reminders']);
 
 /** One of the steps `POST /api/setup/steps/:id` marks. */
 export type SetupMarkableStep = z.infer<typeof setupMarkableStepSchema>;
@@ -22,7 +34,7 @@ export type SetupMarkableStep = z.infer<typeof setupMarkableStepSchema>;
  * The optional steps `POST /api/setup/steps/:id/skip` skips with `Not now` (and, for Reminders, the blocked page's
  * `Continue`). A skipped step counts as done.
  */
-export const setupSkippableStepSchema = z.enum(['messages', 'reminders']);
+export const setupSkippableStepSchema = z.enum(['recurring', 'messages', 'reminders']);
 
 /** One of the steps `POST /api/setup/steps/:id/skip` skips. */
 export type SetupSkippableStep = z.infer<typeof setupSkippableStepSchema>;
@@ -33,6 +45,7 @@ export const setupTargetSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('edit-home') }),
   z.object({ kind: z.literal('setup-people') }),
   z.object({ kind: z.literal('edit-splits') }),
+  z.object({ kind: z.literal('setup-recurring') }),
   z.object({ kind: z.literal('setup-messages') }),
   /** The Reminders page. Its state (not asked, allowed, blocked) comes from the phone's permission, not the server. */
   z.object({ kind: z.literal('setup-reminders') }),
@@ -90,7 +103,7 @@ export const setupResponseSchema = z.object({
   /** Null until a step is done. */
   progress: z
     .object({
-      /** e.g. `1 of 6 steps done`, or `All steps done`. */
+      /** e.g. `1 of 7 steps done`, or `All steps done`. */
       text: z.string(),
       /** e.g. `Optional steps included`, shown on the right; null for none. */
       note: z.string().nullable(),
@@ -244,3 +257,38 @@ export const setupMessagesResponseSchema = z.object({
 
 /** `GET /api/setup/messages`: First run's Custom messages page, ready to render. */
 export type SetupMessagesResponse = z.infer<typeof setupMessagesResponseSchema>;
+
+/**
+ * `GET /api/setup/recurring`: First run's Recurring charges page, ready to render (deviation F25, not drawn). The list
+ * and its sheet are Household's Recurring tab on the first version, so a save goes into it and starts in the start month.
+ */
+export const setupRecurringResponseSchema = z.object({
+  /** `Recurring charges`. */
+  title: z.string(),
+  /** `Optional`, under the title. */
+  sub: z.string(),
+  /**
+   * Household's Recurring tab and sheet in first-setup mode: no pending note and no dated subtitle. Its `add` and
+   * `emptyText` are not shown: the page uses `empty` and `addMore`, as People does.
+   */
+  recurring: householdRecurringSchema,
+  /** The empty card while there is no charge: `No recurring charges yet` and its `Add charge` button. Null once there is one. */
+  empty: z.object({ text: z.string(), add: householdActionSchema }).nullable(),
+  /** `Add more`, beside the heading once there is a charge. Null until then. */
+  addMore: householdActionSchema.nullable(),
+  /** The footer button, which marks Recurring charges done through `POST /api/setup/steps/recurring`. */
+  save: z.object({
+    /** `Done`. */
+    label: z.string(),
+    /** True once the household has a recurring charge. */
+    enabled: z.boolean(),
+  }),
+  /** The link under it, which skips the step through `POST /api/setup/steps/recurring/skip`. Saved charges stay. */
+  skip: z.object({
+    /** `Not now`. */
+    label: z.string(),
+  }),
+});
+
+/** `GET /api/setup/recurring`: First run's Recurring charges page, ready to render. */
+export type SetupRecurringResponse = z.infer<typeof setupRecurringResponseSchema>;

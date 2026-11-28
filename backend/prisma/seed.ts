@@ -70,8 +70,10 @@ const SCENARIOS = {
   firstRunEmpty: { devNow: "2026-11-08T09:00:00+08:00" },
   firstRunStarted: { devNow: "2026-11-08T09:00:00+08:00" },
   firstRunProgress: { devNow: "2026-11-08T09:00:00+08:00" },
+  // Every required step done: Recurring charges next, with the fixture's Starhub charge on the first version (16.5.1).
   firstRunRequired: { devNow: "2026-11-08T09:00:00+08:00" },
-  // As firstRunRequired, plus Jordan’s custom Monthly breakdown template (Custom messages `custom`, 11.7).
+  // As firstRunRequired with Recurring charges done, plus Jordan’s custom Monthly breakdown template (Custom messages
+  // `custom`, 11.7).
   firstRunCustom: { devNow: "2026-11-08T09:00:00+08:00" },
   // As firstRunCustom, with Custom messages saved: Welcome's `messagesDone`, Reminders next (14.11).
   firstRunMessagesDone: { devNow: "2026-11-08T09:00:00+08:00" },
@@ -90,9 +92,9 @@ const FIRST_RUN_STEPS: Partial<Record<keyof typeof SCENARIOS, string[]>> = {
   firstRunStarted: ["startMonth"],
   firstRunProgress: ["startMonth", "rentAndRooms", "people"],
   firstRunRequired: ["startMonth", "rentAndRooms", "people", "householdSplits"],
-  firstRunCustom: ["startMonth", "rentAndRooms", "people", "householdSplits"],
-  firstRunMessagesDone: ["startMonth", "rentAndRooms", "people", "householdSplits", "messages"],
-  firstRunAllDone: ["startMonth", "rentAndRooms", "people", "householdSplits", "messages", "reminders"],
+  firstRunCustom: ["startMonth", "rentAndRooms", "people", "householdSplits", "recurring"],
+  firstRunMessagesDone: ["startMonth", "rentAndRooms", "people", "householdSplits", "recurring", "messages"],
+  firstRunAllDone: ["startMonth", "rentAndRooms", "people", "householdSplits", "recurring", "messages", "reminders"],
 };
 
 /** The First run scenarios with Jordan’s custom Monthly breakdown template. Custom messages is only saved with one. */
