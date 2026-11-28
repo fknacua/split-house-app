@@ -75,11 +75,10 @@ describe("checkBill: billing period", () => {
     expect(blocker?.message).toContain("It should start in October 2026.");
   });
 
-  it("blocks a period longer than 30 days, but allows exactly 30 days between the first and last day", () => {
-    expect(periodBlocker({ billingPeriodEnd: "2026-11-02" })).toBeUndefined();
-    const blocker = periodBlocker({ billingPeriodEnd: "2026-11-03" });
-    expect(blocker?.fieldMessage).toBe("Invalid billing period");
-    expect(blocker?.message).toContain("It should end at most 30 days after it starts.");
+  it("does not check the length: 30 days, 31 days and a longer period all pass (D5)", () => {
+    expect(periodBlocker({ billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-11-02" })).toBeUndefined();
+    expect(periodBlocker({ billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-11-03" })).toBeUndefined();
+    expect(periodBlocker({ billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-12-10" })).toBeUndefined();
   });
 
   it("blocks a period that ends before it starts", () => {
