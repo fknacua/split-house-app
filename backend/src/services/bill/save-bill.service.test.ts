@@ -125,6 +125,15 @@ describe("saveBill", () => {
     expect(state.bill).toMatchObject({ parseStatus: "NOT_PARSED" });
   });
 
+  it("saves a billing period longer than 30 days (D5)", async () => {
+    const { db, state } = fakeDb();
+    await saveBill(db, "2026-11", { ...VALUES, billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-11-03" });
+    expect(state.bill).toMatchObject({
+      billingPeriodStart: new Date("2026-10-03"),
+      billingPeriodEnd: new Date("2026-11-03"),
+    });
+  });
+
   it("returns 422 and saves nothing when the bill is for another month", async () => {
     const { db, state } = fakeDb();
     await expectApiError(saveBill(db, "2026-11", { ...VALUES, billMonth: "2026-10" }), 422, "bill_blocked");
@@ -133,10 +142,10 @@ describe("saveBill", () => {
     expect(state.draft).not.toBeNull();
   });
 
-  it("returns 422 and saves nothing when the billing period does not start in the month before the bill month or runs over 30 days", async () => {
+  it("returns 422 and saves nothing when the billing period does not start in the month before the bill month or ends before it starts", async () => {
     for (const period of [
       { billingPeriodStart: "2026-11-03", billingPeriodEnd: "2026-12-02" },
-      { billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-12-10" },
+      { billingPeriodStart: "2026-10-10", billingPeriodEnd: "2026-10-02" },
     ]) {
       const { db, state } = fakeDb();
       await expectApiError(saveBill(db, "2026-11", { ...VALUES, ...period }), 422, "bill_blocked");

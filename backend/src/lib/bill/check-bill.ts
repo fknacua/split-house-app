@@ -10,12 +10,6 @@ import {
 import { buildLinesNote } from "./lines-note";
 
 /**
- * The longest billing period allowed, counted as the days from the first day to the last day. A
- * period from the 3rd to the 2nd of the next month is 30 days in a 31-day month, 27 in February.
- */
-export const MAX_BILLING_PERIOD_DAYS = 30;
-
-/**
  * One check that can stop Save: looks at the form's values and returns the problem, or `null` when
  * there is none. Pure.
  *
@@ -41,10 +35,11 @@ const checkBillMonth: BlockerCheck = (month, { billMonth }) => {
 
 /**
  * A bill pays for the month before it, so the billing period has to start in the month before the
- * month the upload started from (the November bill covers 3 Oct to 2 Nov) and run for at most
- * {@link MAX_BILLING_PERIOD_DAYS} days, so a day picked in the wrong month or year is caught. The
- * end is not matched to a month: the period runs into the next one. It is judged against the
- * upload month, not the typed Bill month, so it stays flagged while the Bill month is also wrong.
+ * month the upload started from (the November bill covers 3 Oct to 2 Nov), so a start picked in
+ * the wrong month or year is caught, and it can't end before it starts. Its length is not checked:
+ * the provider's periods are irregular (D5). The end is not matched to a month: the period runs
+ * into the next one. It is judged against the upload month, not the typed Bill month, so it stays
+ * flagged while the Bill month is also wrong.
  */
 const checkBillingPeriod: BlockerCheck = (month, fields) => {
   const { billingPeriodStart: start, billingPeriodEnd: end } = fields;
@@ -61,14 +56,10 @@ const checkBillingPeriod: BlockerCheck = (month, fields) => {
     fieldMessage: "Invalid billing period",
   });
 
-  const days = daysUntil(end, start);
   // A bill pays for the month before it: the November bill covers 3 Oct to 2 Nov.
   const startMonth = addMonths(month, -1);
   if (start.slice(0, 7) !== startMonth) return problem(`It should start in ${formatMonthLabel(startMonth)}.`);
-  if (days < 0) return problem("It ends before it starts.");
-  if (days > MAX_BILLING_PERIOD_DAYS) {
-    return problem(`It should end at most ${MAX_BILLING_PERIOD_DAYS} days after it starts.`);
-  }
+  if (daysUntil(end, start) < 0) return problem("It ends before it starts.");
   return null;
 };
 
