@@ -39,7 +39,7 @@ export type MessageRun = z.infer<typeof messageRunSchema>;
 
 /** A rendered message: a preview in parts, and the exact text that is sent and copied. The Send message sheet and the template editor both show it. */
 export const messagePreviewSchema = z.object({
-  /** The template's text before the sections, e.g. `Hi Priya! Eto na yung breakdown for Nov 2026 😊`. */
+  /** The template's text before the sections, e.g. `Hi Priya! Here's your breakdown for Nov 2026 😊`. */
   intro: z.array(messageRunSchema),
   /** Empty when the message has no lines. */
   sections: z.array(messageSectionSchema),

@@ -14,7 +14,7 @@ export interface MessageTemplatesDb {
  * Reads the current message wording. Read-only.
  *
  * @param db - The Prisma client, a transaction, or a fake in tests.
- * @returns The saved wording, or the Brief's defaults before the first save.
+ * @returns The saved wording, or the built-in defaults before the first save.
  * @throws {ZodError} When the stored JSON does not match the schema.
  */
 export async function readMessageTemplates(db: MessageTemplatesDb): Promise<MessageTemplates> {

@@ -47,7 +47,7 @@ describe("buildTemplateLanding", () => {
         ],
       },
     });
-    expect(body.default.preview?.intro).toEqual([{ text: "Hi Priya! Eto na yung breakdown for Nov 2026 😊", bold: false }]);
+    expect(body.default.preview?.intro).toEqual([{ text: "Hi Priya! Here's your breakdown for Nov 2026 😊", bold: false }]);
     expect(body.default.preview?.sections.map((s) => s.title)).toEqual(["Yours:", "Sam’s (please collect):"]);
   });
 
@@ -64,7 +64,7 @@ describe("buildTemplateLanding", () => {
       },
     ]);
     expect(body.forWho.rows.map((r) => r.personId)).toEqual([priya, sam]);
-    expect(body.default.preview?.intro).toEqual([{ text: "Hi Priya! Eto na yung breakdown for Nov 2026 😊", bold: false }]);
+    expect(body.default.preview?.intro).toEqual([{ text: "Hi Priya! Here's your breakdown for Nov 2026 😊", bold: false }]);
   });
 
   it("disables Add more once everyone has one", () => {
@@ -80,10 +80,10 @@ describe("buildTemplateLanding", () => {
     expect(body.title).toBe("Nudge");
     expect(body.custom.cards).toEqual([]);
     expect(body.default.preview?.text).toBe(
-      "Hi Priya! Paalala lang, overdue pa yung mga ito:\n\n" +
+      "Hi Priya! A quick reminder that these are overdue:\n\n" +
         "Yours:\n*Rent:* $1,675.00 (due 7 Nov)\n*Utilities bill:* $123.69 (due 7 Nov)\n*Subtotal:* $1,798.69\n\n" +
         "Sam’s (please collect):\n*Utilities bill:* $82.46 (due 7 Nov)\n*Subtotal:* $82.46\n\n" +
-        "*Total:* $1,881.15\nSalamat! 🙏",
+        "*Total:* $1,881.15\nThank you! 🙏",
     );
   });
 
