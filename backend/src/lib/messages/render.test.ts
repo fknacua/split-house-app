@@ -116,12 +116,12 @@ describe("lineLabel", () => {
 });
 
 describe("renderMonthlyMessage", () => {
-  it("renders the Brief's Tagalog default for the primary tenant", () => {
+  it("renders the built-in default for the primary tenant", () => {
     const message = monthly(priya, "Priya");
 
     expect(message.text).toBe(
       [
-        "Hi Priya! Eto na yung breakdown for Nov 2026 😊",
+        "Hi Priya! Here's your breakdown for Nov 2026 😊",
         "",
         "Yours:",
         "*Rent:* $1,675.00",
@@ -136,16 +136,16 @@ describe("renderMonthlyMessage", () => {
         "*Subtotal:* $100.79",
         "",
         "*Total:* $1,963.65",
-        "Paki-send by 7 Nov. Salamat!",
+        "Please send by 7 Nov. Thank you!",
       ].join("\n"),
     );
-    expect(message.before).toBe("Hi Priya! Eto na yung breakdown for Nov 2026 😊");
-    expect(message.after).toBe("*Total:* $1,963.65\nPaki-send by 7 Nov. Salamat!");
+    expect(message.before).toBe("Hi Priya! Here's your breakdown for Nov 2026 😊");
+    expect(message.after).toBe("*Total:* $1,963.65\nPlease send by 7 Nov. Thank you!");
     expect(message.breakdown.totalCents).toBe(196365);
   });
 
   it("uses the earliest due date among the charges in it", () => {
-    expect(monthly(jordan, "Jordan").text).toMatch(/\*Total:\* \$1,050\.79\nPaki-send by 1 Nov\. Salamat!$/);
+    expect(monthly(jordan, "Jordan").text).toMatch(/\*Total:\* \$1,050\.79\nPlease send by 1 Nov\. Thank you!$/);
   });
 
   it("leaves out the {dueDate} line when nothing in it has a due date", () => {
@@ -161,7 +161,7 @@ describe("renderMonthlyMessage", () => {
     });
 
     expect(message.text).toBe(
-      "Hi Jordan! Eto na yung breakdown for Nov 2026 😊\n\n*Correction: September utilities:* $15.00\n\n*Total:* $15.00",
+      "Hi Jordan! Here's your breakdown for Nov 2026 😊\n\n*Correction: September utilities:* $15.00\n\n*Total:* $15.00",
     );
     expect(message.after).toBe("*Total:* $15.00");
   });
@@ -212,17 +212,17 @@ describe("renderNudgeMessage", () => {
     {
       name: "one charge: one line and the total",
       charges: [jordanRent],
-      text: "Hi Jordan! Paalala lang, overdue pa yung mga ito:\n\n*Rent:* $950.00 (due 1 Nov)\n\n*Total:* $950.00\nSalamat! 🙏",
+      text: "Hi Jordan! A quick reminder that these are overdue:\n\n*Rent:* $950.00 (due 1 Nov)\n\n*Total:* $950.00\nThank you! 🙏",
     },
     {
       name: "several charges: a line each, in breakdown order",
       charges: [jordanUtilities, jordanRent],
-      text: "Hi Jordan! Paalala lang, overdue pa yung mga ito:\n\n*Rent:* $950.00 (due 1 Nov)\n*Utilities bill:* $82.46 (due 4 Nov)\n\n*Total:* $1,032.46\nSalamat! 🙏",
+      text: "Hi Jordan! A quick reminder that these are overdue:\n\n*Rent:* $950.00 (due 1 Nov)\n*Utilities bill:* $82.46 (due 4 Nov)\n\n*Total:* $1,032.46\nThank you! 🙏",
     },
     {
       name: "the same label in two months: told apart by the due date",
       charges: [jordanRent, jordanOctRent],
-      text: "Hi Jordan! Paalala lang, overdue pa yung mga ito:\n\n*Rent:* $950.00 (due 1 Oct)\n*Rent:* $950.00 (due 1 Nov)\n\n*Total:* $1,900.00\nSalamat! 🙏",
+      text: "Hi Jordan! A quick reminder that these are overdue:\n\n*Rent:* $950.00 (due 1 Oct)\n*Rent:* $950.00 (due 1 Nov)\n\n*Total:* $1,900.00\nThank you! 🙏",
     },
   ])("$name", ({ charges, text }) => {
     expect(nudge(jordan, "Jordan", charges).text).toBe(text);
@@ -232,10 +232,10 @@ describe("renderNudgeMessage", () => {
     const message = nudge(priya, "Priya", [samUtilities, priyaRent]);
 
     expect(message.text).toBe(
-      "Hi Priya! Paalala lang, overdue pa yung mga ito:\n\n" +
+      "Hi Priya! A quick reminder that these are overdue:\n\n" +
         "Yours:\n*Rent:* $1,675.00 (due 7 Nov)\n*Subtotal:* $1,675.00\n\n" +
         "Sam’s (please collect):\n*Utilities bill:* $82.46 (due 7 Nov)\n*Subtotal:* $82.46\n\n" +
-        "*Total:* $1,757.46\nSalamat! 🙏",
+        "*Total:* $1,757.46\nThank you! 🙏",
     );
     expect(message.totalCents).toBe(175746);
     expect(message.sections.map((s) => s.title)).toEqual(["Yours:", "Sam’s (please collect):"]);
@@ -267,15 +267,15 @@ describe("renderNudgeMessage", () => {
 
   it("splits the text around {lines} for the preview card", () => {
     expect(nudge(jordan, "Jordan", [jordanRent])).toMatchObject({
-      before: "Hi Jordan! Paalala lang, overdue pa yung mga ito:",
-      after: "*Total:* $950.00\nSalamat! 🙏",
+      before: "Hi Jordan! A quick reminder that these are overdue:",
+      after: "*Total:* $950.00\nThank you! 🙏",
     });
   });
 
   it("leaves {lines} and {total} as typed with no charges", () => {
     expect(nudge(jordan, "Jordan", [])).toEqual({
-      text: "Hi Jordan! Paalala lang, overdue pa yung mga ito:\n\n{lines}\n\n*Total:* {total}\nSalamat! 🙏",
-      before: "Hi Jordan! Paalala lang, overdue pa yung mga ito:\n\n{lines}\n\n*Total:* {total}\nSalamat! 🙏",
+      text: "Hi Jordan! A quick reminder that these are overdue:\n\n{lines}\n\n*Total:* {total}\nThank you! 🙏",
+      before: "Hi Jordan! A quick reminder that these are overdue:\n\n{lines}\n\n*Total:* {total}\nThank you! 🙏",
       after: "",
       sections: [],
       totalCents: 0,
