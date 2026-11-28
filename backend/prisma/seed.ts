@@ -19,8 +19,8 @@ import { countPdfPages } from "@/services/bill/read-bill.service";
 import { correctionFields, type CorrectionFields } from "@/lib/corrections/correction-fields";
 import { NOTIFICATION_GROUP_ROWS, NOTIFICATION_TYPE_ROWS } from "@/lib/notifications/rows";
 
-// Fictional household (see docs/SplitHouse — Data Model.md "Fixtures"). Dev
-// branch only: refuses to run against production. Always wipes the domain
+// Fictional household (see docs/SplitHouse — Data Model.md "Fixtures"; docs/
+// is local only). Dev branch only: refuses to run against production. Always wipes the domain
 // tables first (never the Better Auth tables) and reseeds, so it is safe to
 // rerun — `npm run seed:reset` is just this script.
 if (process.env.NODE_ENV === "production") {
