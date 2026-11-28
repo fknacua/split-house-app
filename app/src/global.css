@@ -4,7 +4,8 @@
 @import "nativewind/theme";
 
 /* ─── SplitHouse theme: design tokens (light / dark) ──────────────
-   Source of truth: docs/config.ts and docs/global.css (design handover).
+   Source of truth: docs/design/config.ts and docs/design/global.css
+   (design handover; docs/ is local only, not in the repo).
    1. :root              — light defaults (all platforms)
    2. @media dark :root  — dark defaults; nativewind maps this to
                            Appearance.getColorScheme() on native.

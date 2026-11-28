@@ -76,7 +76,7 @@ model Verification {
 }
 
 // ---------------------------------------------------------------------------
-// Domain models (see docs/SplitHouse — Data Model.md)
+// Domain models (see docs/SplitHouse — Data Model.md; docs/ is local only)
 // Money is integer cents (SGD). Months are `YYYY-MM` keys. Date-only fields use
 // @db.Date so the Asia/Singapore calendar day never shifts with time zones.
 // ---------------------------------------------------------------------------

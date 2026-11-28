@@ -1,0 +1,3 @@
+# Claude Code's Grep and Glob skip gitignored files; docs/ is local only but
+# still searched.
+!docs/

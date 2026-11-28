@@ -3,6 +3,7 @@
 Personal Android app, single user (Francis), to split monthly rent and utilities with housemates and send each person their breakdown on WhatsApp. November 2026 is a dry run next to the Google Sheet; v1 goes live for 1 December 2026, with all data deleted and the real household entered through First run.
 
 ## Read first (docs/)
+docs/ is local only: gitignored and not in the repo (Francis keeps a copy outside it). Read it on disk.
 - plans/implementation-plan.md: the phased build plan and the per-screen working rules.
 - SplitHouse — Data Model.md and Tech Stack.md (Oct 15, 2026): these win over older text elsewhere.
 - SplitHouse — gluestack v5 theme and screen mapping.md: the gluestack component for each screen.
@@ -13,7 +14,7 @@ If two docs disagree, stop and ask instead of choosing.
 - backend/  Next.js route handlers on Vercel, Prisma, Better Auth. Neon Postgres. Layers: route file (controller: session, call a service, return JSON) -> `src/services/` (reads the database, calls pure code) -> `src/lib/` (pure functions: split engine, builders, helpers). No repository layer. Older files that query the database still sit in `lib/` and move when touched.
 - app/      Expo (React Native) Android app, NativeWind, gluestack-ui v5.
 - shared/   @splithouse/shared, source-only TypeScript imported by both backend and app (npm workspaces; install once at the repo root). Holds the zod schemas (household config, settings, primitives), the API request/response schemas in `shared/src/api/` with types inferred from them, and the pure helpers (money, month, date). Only pure code: no React, Expo, Node or Prisma imports. Code goes here only if both sides need it or it defines the API contract (display formatters for money, months and dates count: they live here even when only the backend calls them, because the backend writes the display text); helpers that exist for one UI control (for example the money text input parsing in `app/src/lib/money-input.ts`) stay in app/. The split engine is not here: it stays in backend/ only.
-- docs/     Design and decision docs.
+- docs/     Design and decision docs, including the design boards (the design master) and plans/. Local only, gitignored, never commit. The root `.ignore` (`!docs/`) keeps it searchable with Grep and Glob.
 - assets-old/  Local only, gitignored, never commit. Old spreadsheet, a real utilities bill PDF (sample for testing the bill parser) and the app icon pack. The bill holds personal data: never print its contents into logs, docs or commits, and never copy these files into tracked folders. Copy only the icon pack images you need into app/assets.
 
 ## Names
@@ -36,8 +37,8 @@ App SplitHouse, repo split-house-app, Android package com.splithouse.app, scheme
 ## Public-repo hygiene
 This repo may become public as a portfolio piece.
 - In code, tests, seed data, comments, commit messages and README, use fictional placeholder names and sample amounts that keep the same roles and rules as the Data Model fixtures. Never real names, phone numbers, addresses, account numbers or real rent figures. The real household lives only in the database.
-- The docs in docs/ use role names (Primary tenant, Tenant 1, Tenant 2) and sample amounts; keep real names and figures out of code and other tracked files.
-- Never commit anything from assets-old/, .env files, keystores, credentials.json or connection strings.
+- The docs in docs/ use role names (Primary tenant, Tenant 1, Tenant 2) and sample amounts. They are local only now, but their older versions stay in git history; keep real names and figures out of code and every tracked file.
+- Never commit anything from docs/ or assets-old/, .env files, keystores, credentials.json or connection strings.
 
 ## Versions
 Check current docs before using Expo SDK, gluestack v5, NativeWind, Prisma, Better Auth and Next.js. Don't rely on memory for setup steps or APIs.
@@ -49,10 +50,10 @@ Developer is on Windows using bash as the terminal, on a personal device.
 Scaffolding the backend and app and the gluestack v5 spike are finished (findings in docs/SplitHouse — gluestack v5 spike findings.md). Ignore the old "first tasks" list.
 
 ## Build order
-Follow docs/plans/implementation-plan.md, phase by phase (Phase 0 to Phase 16), and the working rules (the loop) at the top of that file. Stop for Francis's review after each screen.
+Follow docs/plans/implementation-plan.md (local only), phase by phase (Phase 0 to Phase 16), and the working rules (the loop) at the top of that file. Stop for Francis's review after each screen.
 
 ## Working agreements
-Don't commit or push unless asked. Never stage, commit or push anything in docs/plans/ (local only, and not in .gitignore): when staging, add files by explicit path and skip that folder, and never use `git add -A`, `git add .` or `git commit -a`. Flag any conflict between docs or any decision you want to change before acting on it.
+Don't commit or push unless asked. Never stage, commit or push anything in docs/, plans/ included (local only and gitignored; never force-add it): when staging, add files by explicit path, and never use `git add -A`, `git add .` or `git commit -a`. Flag any conflict between docs or any decision you want to change before acting on it.
 
 ## Release flow
 - `main` is integration: step PRs merge into it freely and only get Vercel preview deployments.
