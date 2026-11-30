@@ -18,7 +18,7 @@ export function DefaultSection({ section, onEdit }: DefaultSectionProps) {
       <Card padded={false} className="gap-1.5 px-4 py-3.5">
         {section.preview ? (
           <>
-            <SampleBadge />
+            <SampleBadge className="self-end" />
             <MessagePreview message={section.preview} />
           </>
         ) : (

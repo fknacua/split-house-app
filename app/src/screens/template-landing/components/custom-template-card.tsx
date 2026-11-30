@@ -17,9 +17,9 @@ export function CustomTemplateCard({ card, onEdit }: CustomTemplateCardProps) {
           <Text className="font-manrope-bold text-label text-on-surface">{card.name}</Text>
           <Text className="font-manrope-semibold text-caption text-on-surface-variant">{card.sub}</Text>
         </View>
+        <SampleBadge />
       </View>
       <View className="gap-1.5">
-        <SampleBadge />
         <MessagePreview message={card.preview} />
       </View>
       <View className="flex-row justify-end">
