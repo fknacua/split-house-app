@@ -116,7 +116,7 @@ describe("buildHome, bill_missing on 1 Nov", () => {
 
   it("projects utilities rows from the config, with no amount yet, no actions and no details to open", () => {
     const jordan = home.rows.find((r) => r.title === "Utilities · Jordan")!;
-    expect(jordan).toMatchObject({ amount: "—", badge: { label: "Needs bill", tone: "neutral" }, actions: [] });
+    expect(jordan).toMatchObject({ amount: "—", badge: { label: "Needs bill", tone: "primary" }, actions: [] });
     expect(jordan.note).toBe("Worked out once the utilities bill is uploaded.");
     expect(jordan.link.target).toBeNull();
   });
@@ -138,7 +138,7 @@ describe("buildHome, bill_missing on 1 Nov", () => {
       dueDate: "2026-11-16",
       amount: "—",
       detail: "You pay utilities",
-      badge: { label: "Not uploaded", tone: "neutral" },
+      badge: { label: "Not uploaded", tone: "primary" },
       actions: [],
       link: { label: "Upload bill", target: { kind: "bill-upload", month: "2026-11" } },
     });
@@ -467,7 +467,7 @@ describe("buildHome, collecting on 3 Nov", () => {
     const threeDays = collecting({ today: "2026-11-04" });
     expect(threeDays.rows.find((r) => r.title === "Rent · Priya")!.badge).toEqual({
       label: "Due in 3 days",
-      tone: "neutral",
+      tone: "info",
     });
     expect(threeDays.rows.find((r) => r.title === "Utilities · Jordan")!.badge.label).toBe("Due today");
   });
