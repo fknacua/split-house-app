@@ -3,8 +3,9 @@ import { Text, View } from 'react-native';
 import { Button, Card, MessagePreview } from '@/components';
 import { PERSON_COLOR_BG } from '@/lib';
 import type { CustomTemplateCardProps } from '../types';
+import { SampleBadge } from './sample-badge';
 
-/** One person's custom template: their coloured initial, name and `{role} · {room}`, the preview, and Edit. */
+/** One person's custom template: their coloured initial, name and `{role} · {room}`, the preview marked as a sample, and Edit. */
 export function CustomTemplateCard({ card, onEdit }: CustomTemplateCardProps) {
   return (
     <Card padded={false} className="gap-2.5 px-4 py-3.5">
@@ -18,6 +19,7 @@ export function CustomTemplateCard({ card, onEdit }: CustomTemplateCardProps) {
         </View>
       </View>
       <View className="gap-1.5">
+        <SampleBadge />
         <MessagePreview message={card.preview} />
       </View>
       <View className="flex-row justify-end">
