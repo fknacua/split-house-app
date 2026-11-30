@@ -3,9 +3,10 @@ import { Text, View } from 'react-native';
 
 import { Card, LinkButton, MessagePreview } from '@/components';
 import type { DefaultSectionProps } from '../types';
+import { SampleBadge } from './sample-badge';
 import { SectionHeading } from './section-heading';
 
-/** The Default: what everyone without a custom template gets, with Edit and its preview. */
+/** The Default: what everyone without a custom template gets, with Edit and its preview, marked as a sample. */
 export function DefaultSection({ section, onEdit }: DefaultSectionProps) {
   return (
     <View className="gap-2">
@@ -16,7 +17,10 @@ export function DefaultSection({ section, onEdit }: DefaultSectionProps) {
       />
       <Card padded={false} className="gap-1.5 px-4 py-3.5">
         {section.preview ? (
-          <MessagePreview message={section.preview} />
+          <>
+            <SampleBadge />
+            <MessagePreview message={section.preview} />
+          </>
         ) : (
           <Text className="font-manrope-medium text-caption text-on-surface-variant">Nothing to preview yet</Text>
         )}
