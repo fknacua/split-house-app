@@ -17,8 +17,8 @@ export const HOME_BADGES = {
   upcoming: { label: "Upcoming", tone: "neutral" },
   /** Charge details: the Payment status pill on a charge with no payment yet. */
   unpaid: { label: "Unpaid", tone: "neutral" },
-  needsBill: { label: "Needs bill", tone: "neutral" },
-  billNotUploaded: { label: "Not uploaded", tone: "neutral" },
+  needsBill: { label: "Needs bill", tone: "primary" },
+  billNotUploaded: { label: "Not uploaded", tone: "primary" },
   notSent: { label: "Not sent", tone: "primary" },
   /** View bill: the user's own share, covered from the start. */
   covered: { label: "Covered", tone: "success" },
@@ -52,7 +52,7 @@ function chargeDueBadge(days: number): BadgeContent | null {
   if (days < 0) return overdueBadge(-days);
   if (days === 0) return HOME_BADGES.dueToday;
   if (days === 1) return HOME_BADGES.dueTomorrow;
-  if (days <= DUE_SOON_DAYS) return { label: `Due in ${days} days`, tone: "neutral" };
+  if (days <= DUE_SOON_DAYS) return { label: `Due in ${days} days`, tone: "info" };
   return null;
 }
 
@@ -87,12 +87,12 @@ export function chargeBadge(flags: {
  * The bill row's badge while the bill is unpaid.
  *
  * @param days - Whole days from today to the bill's due date. Negative once it is past.
- * @returns `Overdue N days`, `Due today`, `In 1 day`, or `In N days`.
+ * @returns `Overdue N days`, `Due today`, `In 1 day`, or `In N days`: blue (`info`) up to `DUE_SOON_DAYS`, grey after.
  */
 export function billDueBadge(days: number): BadgeContent {
   if (days < 0) return overdueBadge(-days);
   if (days === 0) return HOME_BADGES.dueToday;
-  return { label: days === 1 ? "In 1 day" : `In ${days} days`, tone: "neutral" };
+  return { label: days === 1 ? "In 1 day" : `In ${days} days`, tone: days <= DUE_SOON_DAYS ? "info" : "neutral" };
 }
 
 /**
