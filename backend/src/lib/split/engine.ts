@@ -1,8 +1,8 @@
 import { dueDateKey, type ChargeType, type HouseholdConfig, type PersonConfig } from "@splithouse/shared";
 import { masterRentCents, roomOf, totalAirconUnits } from "@/lib/household/room-amounts";
 
-// Pure split engine (see docs/SplitHouse — Data Model.md "Split engine" and
-// "Rounding rule"; docs/ is local only). No Prisma, no Date.now: every input is passed in.
+// Pure split engine (see "SplitHouse — Data Model.md", "Split engine" and
+// "Rounding rule", in the split-house-app-docs repo). No Prisma, no Date.now: every input is passed in.
 // Rounding rule: everyone except the owner is rounded to the nearest
 // cent, half up. The owner's amount is always a remainder, so a category's parts
 // add up exactly to its total.
@@ -149,9 +149,9 @@ export function splitRemainderByBps(
 }
 
 // A category (rent's shared room, utilities, aircon) split between tenant
-// shares/units and the owner/primary remainder. Used by buildUtilitiesCharges
-// and, later, the aircon one-off split (Phase 9A); exported so both and their
-// tests share one composition of the rounding rule.
+// shares/units and the owner/primary remainder. Used by utilityShareAmounts and
+// airconUnitAmounts; exported so both and their tests share one composition of
+// the rounding rule.
 export function splitShareCategory(
   totalCents: number,
   totalShares: number,

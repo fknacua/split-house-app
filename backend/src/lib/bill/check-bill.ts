@@ -37,7 +37,7 @@ const checkBillMonth: BlockerCheck = (month, { billMonth }) => {
  * A bill pays for the month before it, so the billing period has to start in the month before the
  * month the upload started from (the November bill covers 3 Oct to 2 Nov), so a start picked in
  * the wrong month or year is caught, and it can't end before it starts. Its length is not checked:
- * the provider's periods are irregular (D5). The end is not matched to a month: the period runs
+ * the provider's periods are irregular (dry-run log D5). The end is not matched to a month: the period runs
  * into the next one. It is judged against the upload month, not the typed Bill month, so it stays
  * flagged while the Bill month is also wrong.
  */

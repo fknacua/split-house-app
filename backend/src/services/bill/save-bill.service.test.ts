@@ -125,7 +125,7 @@ describe("saveBill", () => {
     expect(state.bill).toMatchObject({ parseStatus: "NOT_PARSED" });
   });
 
-  it("saves a billing period longer than 30 days (D5)", async () => {
+  it("saves a billing period longer than 30 days (dry-run log D5)", async () => {
     const { db, state } = fakeDb();
     await saveBill(db, "2026-11", { ...VALUES, billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-11-03" });
     expect(state.bill).toMatchObject({
