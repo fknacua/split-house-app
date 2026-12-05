@@ -21,6 +21,7 @@ export * from './count-input';
 export * from './date-field';
 export * from './date-range-field';
 export * from './empty-box';
+export * from './env-strip';
 export * from './external-link';
 export * from './file-card';
 export * from './form-field';
