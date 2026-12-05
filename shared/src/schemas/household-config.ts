@@ -2,7 +2,7 @@ import { z } from "zod";
 import { monthKey, positiveCents } from "./primitives";
 
 /**
- * Version of the shape of `HouseholdVersion.config` (see docs/SplitHouse — Data Model.md; docs/ is local only).
+ * Version of the shape of `HouseholdVersion.config` (see "SplitHouse — Data Model.md" in the split-house-app-docs repo).
  * Money is integer cents, shares are thousandths (1.5 shares = 1500), splits are
  * basis points (5000 = 50%). Bump it when the shape changes.
  */

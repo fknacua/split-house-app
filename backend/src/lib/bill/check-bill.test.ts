@@ -75,7 +75,7 @@ describe("checkBill: billing period", () => {
     expect(blocker?.message).toContain("It should start in October 2026.");
   });
 
-  it("does not check the length: 30 days, 31 days and a longer period all pass (D5)", () => {
+  it("does not check the length: 30 days, 31 days and a longer period all pass (dry-run log D5)", () => {
     expect(periodBlocker({ billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-11-02" })).toBeUndefined();
     expect(periodBlocker({ billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-11-03" })).toBeUndefined();
     expect(periodBlocker({ billingPeriodStart: "2026-10-03", billingPeriodEnd: "2026-12-10" })).toBeUndefined();

@@ -3,18 +3,20 @@
 Personal Android app, single user (Francis), to split monthly rent and utilities with housemates and send each person their breakdown on WhatsApp. November 2026 is a dry run next to the Google Sheet; v1 goes live for 1 December 2026, with all data deleted and the real household entered through First run.
 
 ## Read first (split-house-app-docs)
-The docs are a separate private repo, split-house-app-docs, cloned next to this one at `../split-house-app-docs`. Read them on disk there. The paths below start at that repo's root. Older text, inside the docs and in Claude's memory too, says `docs/...`: read that as `../split-house-app-docs/...`.
+The docs are a separate private repo, split-house-app-docs. Where it is cloned on disk is not fixed: find the local clone and read the docs there, and if you can't find it, ask Francis where it is. The paths below start at that repo's root. Older text, inside the docs and in Claude's memory too, says `docs/...`: read that as a path from the docs repo's root.
 - plans/implementation-plan.md: the phased build plan and the per-screen working rules.
 - SplitHouse — Data Model.md and Tech Stack.md (Oct 15, 2026): these win over older text elsewhere.
 - SplitHouse — gluestack v5 theme and screen mapping.md: the gluestack component for each screen.
 - SplitHouse — Design Brief.md: product rules and screens. Its "Decisions made in design" section overrides earlier text in it.
 If two docs disagree, stop and ask instead of choosing.
 
+Short references in code comments all point into split-house-app-docs: "screen mapping doc" is SplitHouse — gluestack v5 theme and screen mapping.md; `<Name>.dc.html` and "the board" are under design/source/; "design handover" is design/ (config.ts, global.css); IDs like V63, F25, R9 or B12 are rows in plans/design-deviations.md; "dry-run log D5" is a row in plans/dry-run-log.md (D IDs also exist in the deviations, so always write "dry-run log" for these); step numbers like 13B.3 or "plan 2.15" are in plans/implementation-plan.md. `SPH-<n>` is the GitHub issue `[SPH-<n>]` on this repo.
+
 ## Layout
 - backend/  Next.js route handlers on Vercel, Prisma, Better Auth. Neon Postgres. Layers: route file (controller: session, call a service, return JSON) -> `src/services/` (reads the database, calls pure code) -> `src/lib/` (pure functions: split engine, builders, helpers). No repository layer. Older files that query the database still sit in `lib/` and move when touched.
 - app/      Expo (React Native) Android app, NativeWind, gluestack-ui v5.
 - shared/   @splithouse/shared, source-only TypeScript imported by both backend and app (npm workspaces; install once at the repo root). Holds the zod schemas (household config, settings, primitives), the API request/response schemas in `shared/src/api/` with types inferred from them, and the pure helpers (money, month, date). Only pure code: no React, Expo, Node or Prisma imports. Code goes here only if both sides need it or it defines the API contract (display formatters for money, months and dates count: they live here even when only the backend calls them, because the backend writes the display text); helpers that exist for one UI control (for example the money text input parsing in `app/src/lib/money-input.ts`) stay in app/. The split engine is not here: it stays in backend/ only.
-- ../split-house-app-docs/  Not in this repo. Design and decision docs, including the design boards (the design master) and plans/. To search them with Grep or Glob, pass that folder as the path.
+- split-house-app-docs  Not in this repo (see "Read first"). Design and decision docs, including the design boards (the design master) and plans/. To search them with Grep or Glob, pass the local clone's folder as the path.
 - assets-old/  Local only, gitignored, never commit. Old spreadsheet, a real utilities bill PDF (sample for testing the bill parser) and the app icon pack. The bill holds personal data: never print its contents into logs, docs or commits, and never copy these files into tracked folders. Copy only the icon pack images you need into app/assets.
 
 ## Names
@@ -47,10 +49,10 @@ Check current docs before using Expo SDK, gluestack v5, NativeWind, Prisma, Bett
 Developer is on Windows using bash as the terminal, on a personal device.
 
 ## Setup and spike: done
-Scaffolding the backend and app and the gluestack v5 spike are finished (findings in ../split-house-app-docs/SplitHouse — gluestack v5 spike findings.md). Ignore the old "first tasks" list.
+Scaffolding the backend and app and the gluestack v5 spike are finished (findings in "SplitHouse — gluestack v5 spike findings.md" in split-house-app-docs). Ignore the old "first tasks" list.
 
 ## Build order
-Follow ../split-house-app-docs/plans/implementation-plan.md, phase by phase (Phase 0 to Phase 16), and the working rules (the loop) at the top of that file. Stop for Francis's review after each screen.
+Follow plans/implementation-plan.md in split-house-app-docs, phase by phase (Phase 0 to Phase 16), and the working rules (the loop) at the top of that file. Stop for Francis's review after each screen.
 
 ## Working agreements
 Don't commit or push unless asked, in either repo. Docs, plans/ included, are committed only to split-house-app-docs, never copied into this repo. A request to commit code does not cover the docs repo. In both repos, when staging, add files by explicit path, and never use `git add -A`, `git add .` or `git commit -a`. Flag any conflict between docs or any decision you want to change before acting on it.
