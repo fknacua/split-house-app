@@ -78,6 +78,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     reactCompiler: true,
   },
   extra: {
+    // Read at runtime by src/lib/app-variant.ts (the dev and staging colour strip).
+    appVariant: VARIANT,
     router: {},
     eas: {
       projectId: '9b0f3d6a-7202-4226-8da4-2de005d8bc8c',
