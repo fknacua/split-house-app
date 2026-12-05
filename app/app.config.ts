@@ -1,14 +1,26 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * Build variant, from `APP_VARIANT` (set per profile in eas.json).
- * `development` builds its own package so the dev build sits next to the
- * dry-run and production APKs; anything else builds the real app.
+ * Build variant, from `APP_VARIANT` (set per profile in eas.json and by the
+ * npm start scripts). `development` and `preview` each build their own
+ * package, so the dev build and the staging app install next to the
+ * production app; anything else builds the real app.
  */
-const IS_DEV = process.env.APP_VARIANT === 'development';
+type Variant = 'development' | 'preview' | 'production';
 
-const ANDROID_PACKAGE = IS_DEV ? 'com.splithouse.app.dev' : 'com.splithouse.app';
-const APP_NAME = IS_DEV ? 'SplitHouse Dev' : 'SplitHouse';
+const VARIANT: Variant =
+  process.env.APP_VARIANT === 'development' || process.env.APP_VARIANT === 'preview'
+    ? process.env.APP_VARIANT
+    : 'production';
+
+/** Android package and launcher name per variant. */
+const VARIANTS: Record<Variant, { androidPackage: string; name: string }> = {
+  development: { androidPackage: 'com.splithouse.app.dev', name: 'SplitHouse Dev' },
+  preview: { androidPackage: 'com.splithouse.app.preview', name: 'SplitHouse Staging' },
+  production: { androidPackage: 'com.splithouse.app', name: 'SplitHouse' },
+};
+
+const { androidPackage: ANDROID_PACKAGE, name: APP_NAME } = VARIANTS[VARIANT];
 
 /**
  * Expo app config. The scheme stays `splithouse` in every variant, since the

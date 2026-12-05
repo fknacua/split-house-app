@@ -38,6 +38,24 @@ If the phone cannot connect:
 - Check that the Wi-Fi network is set to "Private" on Windows and that it has no client isolation (guest networks often do).
 - Fallback: `npx expo start --dev-client --tunnel` (slower, works across networks).
 
+## Build variants
+
+`APP_VARIANT` (set per profile in `eas.json`, and by the npm start scripts) picks the package, so each variant installs next to the others:
+
+| EAS profile | App name | Package | Backend (`EXPO_PUBLIC_BACKEND_URL` in the EAS environment) | Built from |
+|---|---|---|---|---|
+| `development` | SplitHouse Dev | `com.splithouse.app.dev` | `app/.env.local` (Metro) | Any branch |
+| `preview` | SplitHouse Staging | `com.splithouse.app.preview` | The Vercel preview deployment of `main` (its stable branch URL) | A clean `main` checkout |
+| `production` | SplitHouse | `com.splithouse.app` | `https://split-house-api.vercel.app` | A clean `release` checkout |
+
+The staging app lets a change on `main` be tried on the phone before `release` moves forward. Its backend uses its own Neon branch, never production data. Account setup (Neon branch, Vercel preview variables and protection, Google Android client, EAS `preview` environment) is in the Account Setup Guide, "Staging" section, in split-house-app-docs.
+
+To refresh staging after merges to `main`:
+
+1. Only if `main` has a migration staging doesn't: put the staging branch's pooled and direct connection strings in `backend/.env.staging` as `DATABASE_URL` and `DIRECT_URL`, run `DOTENV_CONFIG_PATH=.env.staging npx prisma migrate deploy` from `backend/`, then delete `.env.staging`.
+2. Vercel redeploys the preview on every push to `main`, so backend changes need nothing more.
+3. Only if the app changed: from a clean `main` checkout, `eas build --profile preview` from `app/`, then install over the staging app.
+
 ## Checks
 
 ```bash
