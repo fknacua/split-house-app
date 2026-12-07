@@ -35,6 +35,7 @@ App SplitHouse, repo split-house-app, Android package com.splithouse.app, scheme
 - UI: token classes only, never hex values. Labels sit above fields (FormControl). Lucide icons, Manrope, light and dark themes, 44px minimum touch targets. gluestack components are copied into the repo. Custom pieces: bottom navigation bar, segmented control, single-select chips, person color swatches, per-person split bar.
 - Never use Expo Go. Use a development build.
 - Secrets: never commit .env files, keystores or credentials.json. Keep a .env.example with names only.
+- Production schema resets: `prisma migrate reset`, `prisma db push --force-reset`, or anything else that drops and recreates the `public` schema on production, removes the backup's read-only role's access to it, and the weekly Backup then fails with `permission denied for schema public`. Before running one on production, stop and tell the user. After one, the role's grants must be applied again (Account Setup Guide, section 9) and Backup run by hand from the Actions tab to confirm it passes.
 
 ## Public-repo hygiene
 This repo may become public as a portfolio piece.
