@@ -7,6 +7,7 @@ import {
   askForNotifications,
   askForNotificationsIfNeverAsked,
   cancelNotificationSchedule,
+  categoryFor,
   permissionOf,
   rebuildNotificationSchedule,
   scheduledTime,
@@ -36,6 +37,7 @@ vi.mock('expo-notifications', () => ({
   }),
 }));
 vi.mock('./channels', () => ({
+  PAID_CATEGORY: 'paid',
   PAID_NUDGE_CATEGORY: 'paid-nudge',
   setUpNotificationChannels: vi.fn(async () => {
     calls.push('channels');
@@ -44,17 +46,30 @@ vi.mock('./channels', () => ({
 vi.mock('@/lib/query-client', () => ({ queryClient: { fetchQuery: (...args: unknown[]) => fetchQuery(...args) } }));
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }));
 
-const CHECK: PlannedNotification = {
-  id: 'check:util-sam',
-  channel: 'checks',
-  title: 'Did Priya pay Nov utilities for Sam ($82.46)?',
-  body: 'Due today.',
+/** An overdue Collect reminder after the payer's monthly message: Paid and Nudge. */
+const COLLECT_OVERDUE: PlannedNotification = {
+  id: 'collectPayments:overdue:person-priya:2026-11-07',
+  channel: 'action',
+  title: 'Collect $82.46 from Priya',
+  body: 'Nov utilities for Sam. Overdue since 5 Nov.',
   at: '2026-11-07T20:00:00+08:00',
   tap: null,
   actions: [
     { kind: 'paid', target: { kind: 'mark-paid', chargeIds: ['util-sam', 'rent-priya'] } },
     { kind: 'nudge', target: { kind: 'send-nudge', personId: 'person-priya', chargeIds: ['util-sam', 'rent-priya'] } },
   ],
+  acknowledge: false,
+};
+
+/** A Collect reminder due today: Paid only, since nothing is overdue yet. */
+const COLLECT_DUE_TODAY: PlannedNotification = {
+  id: 'collectPayments:dueToday:person-priya:2026-12-07',
+  channel: 'action',
+  title: 'Collect $950.00 from Priya',
+  body: 'Dec rent. Due today.',
+  at: '2026-12-07T08:00:00+08:00',
+  tap: null,
+  actions: [{ kind: 'paid', target: { kind: 'mark-paid', chargeIds: ['rent-priya'] } }],
   acknowledge: false,
 };
 
@@ -94,31 +109,46 @@ beforeEach(() => {
 
 describe('scheduleNotificationPlan', () => {
   it('cancels everything, then schedules each notification on its channel at its time, carrying its targets', async () => {
-    await scheduleNotificationPlan([CHECK, UPLOAD]);
-    expect(calls).toEqual(['channels', 'cancel', 'schedule check:util-sam', 'schedule upload:2026-12-02']);
+    await scheduleNotificationPlan([COLLECT_OVERDUE, UPLOAD]);
+    expect(calls).toEqual(['channels', 'cancel', 'schedule collectPayments:overdue:person-priya:2026-11-07', 'schedule upload:2026-12-02']);
     expect(vi.mocked(Notifications.scheduleNotificationAsync).mock.calls[0][0]).toEqual({
-      identifier: 'check:util-sam',
+      identifier: COLLECT_OVERDUE.id,
       content: {
-        title: CHECK.title,
-        body: CHECK.body,
-        data: { id: CHECK.id, channel: 'checks', tap: null, actions: CHECK.actions },
+        title: COLLECT_OVERDUE.title,
+        body: COLLECT_OVERDUE.body,
+        data: { id: COLLECT_OVERDUE.id, channel: 'action', tap: null, actions: COLLECT_OVERDUE.actions },
         categoryIdentifier: 'paid-nudge',
       },
-      trigger: { type: 'date', date: new Date('2026-11-07T12:00:00Z'), channelId: 'checks' },
+      trigger: { type: 'date', date: new Date('2026-11-07T12:00:00Z'), channelId: 'action' },
     });
+  });
+
+  it('gives a reminder with only Paid the Paid-only category, so it shows no Nudge button', async () => {
+    await scheduleNotificationPlan([COLLECT_DUE_TODAY, UPLOAD]);
+    const [paidOnly, upload] = vi.mocked(Notifications.scheduleNotificationAsync).mock.calls.map(([r]) => r.content);
+    expect(paidOnly.categoryIdentifier).toBe('paid');
+    expect(upload).not.toHaveProperty('categoryIdentifier');
   });
 
   it('only cancels while notifications are not allowed, so no event FYI is reported scheduled', async () => {
     Object.assign(permission, { granted: false, status: 'denied' });
-    expect(await scheduleNotificationPlan([CHECK, SETTLED])).toEqual([]);
+    expect(await scheduleNotificationPlan([COLLECT_OVERDUE, SETTLED])).toEqual([]);
     expect(calls).toEqual(['channels', 'cancel']);
   });
 
   it('returns only the event FYIs to acknowledge, with the time each was scheduled for', async () => {
     vi.useFakeTimers({ now: NOW });
-    expect(await scheduleNotificationPlan([CHECK, SETTLED, UPLOAD])).toEqual([
+    expect(await scheduleNotificationPlan([COLLECT_OVERDUE, SETTLED, UPLOAD])).toEqual([
       { id: SETTLED.id, at: '2026-11-29T02:00:05.000Z' },
     ]);
+  });
+});
+
+describe('categoryFor', () => {
+  it('picks Paid and Nudge only when the plan carries a nudge action', () => {
+    expect(categoryFor(COLLECT_OVERDUE.actions)).toBe('paid-nudge');
+    expect(categoryFor(COLLECT_DUE_TODAY.actions)).toBe('paid');
+    expect(categoryFor([])).toBeUndefined();
   });
 });
 
@@ -137,7 +167,7 @@ describe('rebuildNotificationSchedule', () => {
   it('runs once more after the current rebuild instead of overlapping it', async () => {
     let release: () => void = () => {};
     fetchQuery
-      .mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve({ notifications: [CHECK] }))))
+      .mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve({ notifications: [COLLECT_OVERDUE] }))))
       .mockResolvedValueOnce({ notifications: [UPLOAD] });
     const first = rebuildNotificationSchedule();
     const second = rebuildNotificationSchedule();
@@ -148,7 +178,7 @@ describe('rebuildNotificationSchedule', () => {
     expect(calls).toEqual([
       'channels',
       'cancel',
-      'schedule check:util-sam',
+      'schedule collectPayments:overdue:person-priya:2026-11-07',
       'channels',
       'cancel',
       'schedule upload:2026-12-02',

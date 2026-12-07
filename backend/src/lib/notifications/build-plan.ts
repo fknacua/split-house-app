@@ -324,7 +324,10 @@ function chargeDue(ctx: PlanContext, day: string, stage: Stage): DeadlineFill[] 
   });
 }
 
-/** Pay bill: due on each unpaid bill's due date, with what the others have paid of their utilities. */
+/**
+ * Pay bill: due on each unpaid bill's due date, with what the others have paid of their utilities. Tapping opens Mark
+ * bill paid for that month (SPH-123).
+ */
 function billDue(ctx: PlanContext, day: string, stage: Stage): DeadlineFill[] {
   return ctx.bills
     .filter((b) => inStage(day, b.due, stage))
@@ -336,7 +339,7 @@ function billDue(ctx: PlanContext, day: string, stage: Stage): DeadlineFill[] {
         total: formatCents(b.totalCents),
         due: formatDateShort(b.due),
       },
-      tap: null,
+      tap: { kind: "mark-bill-paid", month: b.month },
       actions: [],
     }));
 }
