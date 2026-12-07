@@ -55,6 +55,8 @@ Two GitHub Actions workflows, both using the repository's Actions secrets. Never
 
 Secrets: `NEON_DIRECT_URL` (read-only role, direct host), `BACKUP_PASSPHRASE`, `BACKUP_BUCKET`, `BACKUP_ENDPOINT`, `BACKUP_ACCESS_KEY_ID`, `BACKUP_SECRET_ACCESS_KEY`, and `RESTORE_TARGET_URL` only while restoring. Keep a copy of the passphrase outside GitHub: without it no backup can be decrypted.
 
+A schema reset on production (`prisma migrate reset`, `prisma db push --force-reset`, or dropping `public`) wipes the read-only role's grants, and the next Backup fails with `permission denied for schema public`. After a reset, apply the role's grants again (Account Setup Guide, section 9), then run **Backup** by hand and check it uploads.
+
 ### Restore test
 
 Run this after any change to either workflow or a Postgres major upgrade. It never touches production.
