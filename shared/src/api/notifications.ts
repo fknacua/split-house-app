@@ -30,7 +30,7 @@ export const plannedNotificationSchema = z.object({
   body: z.string(),
   /** When it fires, an ISO date and time with the Singapore offset, e.g. `2026-11-30T08:00:00+08:00`. */
   at: z.iso.datetime({ offset: true }),
-  /** Where a tap opens, or null for Home. */
+  /** Where a tap opens, or null for Home: Bill upload for Upload, Mark bill paid for Pay bill. */
   tap: homeTargetSchema.nullable(),
   /**
    * Collect tenant payments: Paid, with Nudge after it on an overdue reminder once the payer's monthly message is out

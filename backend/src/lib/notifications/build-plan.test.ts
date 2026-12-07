@@ -408,6 +408,15 @@ describe("buildNotificationPlan", () => {
       ]);
     });
 
+    it("opens Mark bill paid for the bill's month when tapped, with no buttons", () => {
+      const planned = plan({ now, switches: only("payBill"), bills: [paidBill("2026-10"), paidSome] });
+      expect(planned.length).toBeGreaterThan(0);
+      for (const n of planned) {
+        expect(n.tap).toEqual({ kind: "mark-bill-paid", month: "2026-11" });
+        expect(n.actions).toEqual([]);
+      }
+    });
+
     it("uses the saved bill's own due date", () => {
       const [first] = plan({
         now,

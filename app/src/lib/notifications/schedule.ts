@@ -10,7 +10,7 @@ import type {
 import { apiFetch } from '@/lib/api';
 import { queryClient } from '@/lib/query-client';
 import { queryKeys } from '@/lib/query-keys';
-import { PAID_NUDGE_CATEGORY, setUpNotificationChannels } from './channels';
+import { PAID_CATEGORY, PAID_NUDGE_CATEGORY, setUpNotificationChannels } from './channels';
 
 /** What a scheduled notification carries besides its text, read back when it is tapped (14.3, 14.4). */
 export type NotificationData = Pick<PlannedNotification, 'id' | 'channel' | 'tap' | 'actions'>;
@@ -21,7 +21,21 @@ export function fetchNotificationPlan(): Promise<NotificationPlanResponse> {
 }
 
 /**
- * The notification's content as the phone shows it, with its id, channel and targets in `data`.
+ * The button category for a notification's actions. Android shows every button of the category, so it must match
+ * the actions the server sent: Nudge only when the plan carries it (an overdue reminder), otherwise Paid alone
+ * (SPH-123).
+ *
+ * @param actions - The notification's actions, as the server wrote them.
+ * @returns The category id, or undefined for a notification without buttons.
+ */
+export function categoryFor(actions: PlannedNotification['actions']): string | undefined {
+  if (actions.length === 0) return undefined;
+  return actions.some((a) => a.kind === 'nudge') ? PAID_NUDGE_CATEGORY : PAID_CATEGORY;
+}
+
+/**
+ * The notification's content as the phone shows it, with its id, channel and targets in `data`, and the button
+ * category that matches its actions.
  *
  * @param notification - One notification of the plan.
  * @returns The content to schedule.
@@ -33,11 +47,12 @@ function notificationContent(notification: PlannedNotification): Notifications.N
     tap: notification.tap,
     actions: notification.actions,
   };
+  const categoryIdentifier = categoryFor(notification.actions);
   return {
     title: notification.title,
     body: notification.body,
     data,
-    ...(notification.actions.length > 0 ? { categoryIdentifier: PAID_NUDGE_CATEGORY } : {}),
+    ...(categoryIdentifier ? { categoryIdentifier } : {}),
   };
 }
 
