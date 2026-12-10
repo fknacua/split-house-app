@@ -60,6 +60,7 @@
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",
     "expo-system-ui": "~57.0.4",
+    "expo-updates": "~57.0.29",
     "expo-web-browser": "~57.0.3",
     "lucide-react-native": "^1.57.0",
     "nativewind": "^5.0.0-preview.2",
@@ -106,7 +107,9 @@
     "lint": "expo lint && eslint",
     "eslint-fix": "eslint --fix",
     "build-eas": "npx eas-cli build --profile development --platform android",
-    "build-eas-preview": "npx eas-cli build --profile preview --platform android --non-interactive"
+    "build-eas-preview": "npx eas-cli build --profile preview --platform android --non-interactive",
+    "update-preview": "cross-env APP_VARIANT=preview npx eas-cli update --channel preview --environment preview --platform android",
+    "update-production": "cross-env APP_VARIANT=production npx eas-cli update --channel production --environment production --platform android"
   },
   "private": true
 }

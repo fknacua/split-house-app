@@ -62,5 +62,6 @@ Don't commit or push unless asked, in either repo. Docs, plans/ included, are co
 - `main` is integration: step PRs merge into it freely and only get Vercel preview deployments.
 - `release` is what production runs: Vercel's production branch tracks it, and the APK on the phone is built from a `release` checkout.
 - `release` only fast-forwards to `main` with `git push origin origin/main:release`. No PRs into it, no commits made on it, never a force push. A fix, even an urgent one, goes through `main`.
+- EAS Update (`app/README.md`, "Updates without a build"): the `production` channel is published only from a clean `release` checkout, same as the APK. The `preview` channel (staging) is published from a clean `main`.
 ## Code comments
 Document exported functions, types and interfaces with JSDoc (`/** ... */`, with `@param`, `@returns` and `@throws` where they apply), not `//` header comments, so the contract shows on hover for consumers. Use `//` only for short inline notes inside a body.
