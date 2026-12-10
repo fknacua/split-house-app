@@ -22,6 +22,9 @@ const VARIANTS: Record<Variant, { androidPackage: string; name: string }> = {
 
 const { androidPackage: ANDROID_PACKAGE, name: APP_NAME } = VARIANTS[VARIANT];
 
+/** EAS project, shared by every variant. EAS Update serves its updates from it too. */
+const EAS_PROJECT_ID = '9b0f3d6a-7202-4226-8da4-2de005d8bc8c';
+
 /**
  * Expo app config. The scheme stays `splithouse` in every variant, since the
  * auth client and the backend's trusted origins use it.
@@ -37,6 +40,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/images/icon.png',
   scheme: 'splithouse',
   userInterfaceStyle: 'automatic',
+  // The fingerprint hashes native code and native config (variant included),
+  // so an update only reaches an APK built from the same native code.
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: {
+    // The dev build loads its JS from Metro. Staging and production take EAS
+    // Updates from their build profile's channel (eas.json): checked on launch,
+    // applied on the next launch.
+    enabled: VARIANT !== 'development',
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+  },
   android: {
     package: ANDROID_PACKAGE,
     adaptiveIcon: {
@@ -82,7 +95,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     appVariant: VARIANT,
     router: {},
     eas: {
-      projectId: '9b0f3d6a-7202-4226-8da4-2de005d8bc8c',
+      projectId: EAS_PROJECT_ID,
     },
   },
   owner: 'fknacua',

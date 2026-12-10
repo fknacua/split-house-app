@@ -54,7 +54,30 @@ To refresh staging after merges to `main`:
 
 1. Only if `main` has a migration staging doesn't: put the staging branch's pooled and direct connection strings in `backend/.env.staging` as `DATABASE_URL` and `DIRECT_URL`, run `DOTENV_CONFIG_PATH=.env.staging npx prisma migrate deploy` from `backend/`, then delete `.env.staging`.
 2. Vercel redeploys the preview on every push to `main`, so backend changes need nothing more.
-3. Only if the app changed: from a clean `main` checkout, `eas build --profile preview` from `app/`, then install over the staging app.
+3. Only if the app changed: from a clean `main` checkout, publish an update (below). Build a new APK with `eas build --profile preview` from `app/` only when the change needs one.
+
+### Updates without a build (EAS Update)
+
+The staging and production apps take JavaScript-only changes over the air with `expo-updates`. Each build profile in `eas.json` has its own channel: `preview` for SplitHouse Staging, `production` for SplitHouse. The dev build has updates off and loads from Metro. An app checks for an update on launch and applies it on the **next** launch, so a published update shows on the second launch.
+
+Run these from `app/`. The npm scripts set `APP_VARIANT` and the matching EAS environment, so the update gets the same variant and `EXPO_PUBLIC_*` values as the APK it targets:
+
+| Target | Check out | Command |
+|---|---|---|
+| SplitHouse Staging | A clean `main` | `npm run update-preview -- --message "SPH-<n>: what changed"` |
+| SplitHouse | A clean `release`, after it has fast-forwarded to `main` | `npm run update-production -- --message "SPH-<n>: what changed"` |
+
+Production follows the same rule as its APK: publish to the `production` channel only from `release`, never from `main` or a feature branch.
+
+**When a build is still needed.** `runtimeVersion` uses the `fingerprint` policy: a hash of the native code and the native parts of `app.config.ts` (package, name, icons, plugins, permissions). An update only reaches an APK with the same fingerprint, so if the native side changed, the update is published but no installed app takes it. Build a new APK when a change:
+
+- adds, removes or upgrades a package with native code (`npx expo install ...`), including an Expo SDK upgrade;
+- changes `app.config.ts` beyond JS-only values (plugins, permissions, icons, splash, package, name);
+- changes `eas.json` build settings, such as the channel.
+
+`npx expo-updates fingerprint:generate --platform android` (with `APP_VARIANT` set as in the script) prints the fingerprint, to compare with the build's runtime version on expo.dev.
+
+**Rolling back.** Either publish a fixed update, or run `npx eas-cli update:rollback` and choose the channel's branch: it republishes an earlier update or rolls back to the one embedded in the APK. Apps pick up the rollback the same way, on the second launch.
 
 ## Checks
 
