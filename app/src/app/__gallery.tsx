@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { ConnectedButtonGroup, PageHeader, Screen, ServerErrorDialog } from '@/components';
+import { SHOW_DEV_TOOLS } from '@/lib/app-variant';
 import { HistoryEmpty } from '@/screens/history/components/history-empty';
 import { ReturningView, type ReturningState } from '@/screens/returning/returning-view';
 import { SignInView, type SignInState } from '@/screens/sign-in/sign-in-view';
@@ -40,7 +41,8 @@ const SERVER_ERROR_STATES = [
 const RETRYING_PREVIEW_MS = 4000;
 
 /**
- * Dev-only gallery of screen states (plan: working rules, step 5). Absent from release builds.
+ * Gallery of screen states (plan: working rules, step 5), in the dev build and the staging app.
+ * Absent from production.
  * Each screen built from here on adds its states below; the theme toggle is on the test page.
  */
 export default function Gallery() {
@@ -56,7 +58,7 @@ export default function Gallery() {
     return () => clearTimeout(timer);
   }, [serverError]);
 
-  if (!__DEV__) return <Redirect href="/" />;
+  if (!SHOW_DEV_TOOLS) return <Redirect href="/" />;
 
   return (
     <View className="flex-1 bg-background">

@@ -54,3 +54,5 @@ export * from './switch';
 export * from './text-input';
 export * from './textarea-input';
 export * from './touch-target-check';
+export * from './update-prompt';
+export * from './update-ready-dialog';

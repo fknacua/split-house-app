@@ -6,7 +6,13 @@ import { View } from 'react-native';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClientProvider } from '@tanstack/react-query';
 
-import { AppProvider, EnvStrip, ServerUnreachableProvider, SuccessToastProvider } from '@/components';
+import {
+  AppProvider,
+  EnvStrip,
+  ServerUnreachableProvider,
+  SuccessToastProvider,
+  UpdatePrompt,
+} from '@/components';
 import { useAppFonts, useBootstrap, useNotificationSchedule, useNotificationTaps } from '@/hooks';
 import { useAppStateFocus } from '@/lib/focus-manager';
 import { showNotificationsInForeground } from '@/lib/notifications';
@@ -115,6 +121,7 @@ function RootShell() {
           </BottomSheetModalProvider>
         </QueryClientProvider>
         <EnvStrip />
+        <UpdatePrompt />
       </AppProvider>
     </GestureHandlerRootView>
   );
