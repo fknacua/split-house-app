@@ -65,6 +65,7 @@ import {
   TextInput,
   TouchTargetCheck,
   TouchTargetCheckProvider,
+  UpdateReadyDialog,
 } from '@/components';
 import {
   addMonths,
@@ -79,6 +80,7 @@ import {
 } from '@splithouse/shared';
 import { NotificationsTestPanel } from '@/components/dev/notifications-test-panel';
 import { ServerUnreachableError } from '@/lib/api';
+import { SHOW_DEV_TOOLS } from '@/lib/app-variant';
 import { type ThemePreference, useThemePreference } from '@/lib/theme-preference';
 
 const SCOPE_OPTIONS = [
@@ -718,9 +720,9 @@ function SheetDemo() {
   );
 }
 
-type DialogKind = 'removePerson' | 'removeVersion' | 'discard' | 'warnings';
+type DialogKind = 'removePerson' | 'removeVersion' | 'discard' | 'warnings' | 'updateReady';
 
-/** Dialog scaffold section (plan 2.15): the three Confirm boards and Save with warnings. */
+/** Dialog scaffold section (plan 2.15): the three Confirm boards, Save with warnings and Update ready. */
 function SkeletonDemo() {
   return (
     <View className="gap-3">
@@ -940,6 +942,7 @@ function DialogsDemo() {
       <Button label="Remove version" variant="outline" onPress={() => setKind('removeVersion')} />
       <Button label="Discard changes" variant="outline" onPress={() => setKind('discard')} />
       <Button label="Save with warnings" variant="outline" onPress={() => setKind('warnings')} />
+      <Button label="Update ready" variant="outline" onPress={() => setKind('updateReady')} />
       <ConfirmDialog
         open={kind === 'removePerson'}
         icon={UserMinus}
@@ -988,6 +991,12 @@ function DialogsDemo() {
         onCancel={() => close('Go back and fix')}
         confirmLabel="Save anyway"
         onConfirm={() => close('Save anyway')}
+      />
+      {/* Demo only: Restart now records the choice here instead of reloading the app. */}
+      <UpdateReadyDialog
+        open={kind === 'updateReady'}
+        onRestart={() => close('Restart now')}
+        onLater={() => close('Later')}
       />
     </View>
   );
@@ -1104,8 +1113,8 @@ function WhatsAppDemo() {
 }
 
 /**
- * Dev-only component test page (plan 2.3). Every shared component gets a section here.
- * Absent from release builds: redirects home when `__DEV__` is false.
+ * Component test page (plan 2.3), in the dev build and the staging app. Every shared component gets
+ * a section here. Absent from production: redirects home when `SHOW_DEV_TOOLS` is false.
  */
 export default function ComponentTestPage() {
   const router = useRouter();
@@ -1122,7 +1131,7 @@ export default function ComponentTestPage() {
   const [buttonState, setButtonState] = useState<string>('default');
   const [navActive, setNavActive] = useState('one');
 
-  if (!__DEV__) return <Redirect href="/" />;
+  if (!SHOW_DEV_TOOLS) return <Redirect href="/" />;
 
   return (
     <TouchTargetCheckProvider enabled={checkTargets}>

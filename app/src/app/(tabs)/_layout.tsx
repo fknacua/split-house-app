@@ -2,6 +2,7 @@ import { FlaskConical, History, House, Settings, Users } from 'lucide-react-nati
 import { Tabs } from 'expo-router/js-tabs';
 
 import { BottomNav, type NavItem } from '@/components';
+import { SHOW_DEV_TOOLS } from '@/lib/app-variant';
 import { NavFooterProvider } from '@/lib/nav-footer';
 
 // Keys are the route file names in this folder.
@@ -15,9 +16,9 @@ const DEV_TABS = [
   { key: '__components', label: 'Test', icon: FlaskConical },
 ]
 
-/** Main tab layout: Home, History, Household, Settings, plus the dev-only Test tab. */
+/** Main tab layout: Home, History, Household, Settings, plus the Test tab in the dev build and staging. */
 export default function TabsLayout() {
-  const tabsToDisplay = __DEV__ ? [...TAB_ITEMS, ...DEV_TABS] : TAB_ITEMS;
+  const tabsToDisplay = SHOW_DEV_TOOLS ? [...TAB_ITEMS, ...DEV_TABS] : TAB_ITEMS;
 
   return (
     <NavFooterProvider>

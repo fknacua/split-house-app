@@ -11,3 +11,10 @@ const value: unknown = Constants.expoConfig?.extra?.appVariant;
  */
 export const APP_VARIANT: AppVariant =
   value === 'development' || value === 'preview' ? value : 'production';
+
+/**
+ * Whether the dev tools show: the Test tab with the component test page, and the screen state
+ * gallery. On in the dev build and the staging app, so a change can be tried on staging too; never
+ * in production.
+ */
+export const SHOW_DEV_TOOLS: boolean = __DEV__ || APP_VARIANT === 'preview';
