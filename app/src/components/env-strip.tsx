@@ -6,12 +6,12 @@ import { APP_VARIANT, type AppVariant } from '@/lib/app-variant';
 /** Strip colour per non-production variant. */
 const STRIP_CLASS: Record<Exclude<AppVariant, 'production'>, string> = {
   development: 'bg-info',
-  preview: 'bg-warning',
+  preview: 'bg-person-purple',
 };
 
 /**
  * A 5px colour line just below the status bar, on every screen, so the dev build (info) and the
- * staging app (warning) can't be mistaken for the real app. Renders nothing in production. Mounted
+ * staging app (purple) can't be mistaken for the real app. Renders nothing in production. Mounted
  * once in the root layout, drawn over the screens, and ignores touches.
  */
 export function EnvStrip() {
