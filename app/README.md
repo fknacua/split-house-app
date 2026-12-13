@@ -69,11 +69,15 @@ Run these from `app/`. The npm scripts set `APP_VARIANT` and the matching EAS en
 
 Production follows the same rule as its APK: publish to the `production` channel only from `release`, never from `main` or a feature branch.
 
+Both scripts first run `scripts/check-update-runtime.mjs`, which compares this checkout's runtime version with the latest finished EAS build of the same profile. If they differ, or that build predates `expo-updates`, it stops with "Not published" instead of publishing an update no installed APK would take: build a new APK instead.
+
 **When a build is still needed.** `runtimeVersion` uses the `fingerprint` policy: a hash of the native code and the native parts of `app.config.ts` (package, name, icons, plugins, permissions). An update only reaches an APK with the same fingerprint, so if the native side changed, the update is published but no installed app takes it. Build a new APK when a change:
 
 - adds, removes or upgrades a package with native code (`npx expo install ...`), including an Expo SDK upgrade;
 - changes `app.config.ts` beyond JS-only values (plugins, permissions, icons, splash, package, name);
 - changes `eas.json` build settings, such as the channel.
+
+`fingerprint.config.js` leaves `package.json` scripts out of the fingerprint, so editing a script doesn't need a build. If a script ever changes native output (a `postinstall` that patches native code, say), build after changing it.
 
 `npx expo-updates fingerprint:generate --platform android` (with `APP_VARIANT` set as in the script) prints the fingerprint, to compare with the build's runtime version on expo.dev.
 
